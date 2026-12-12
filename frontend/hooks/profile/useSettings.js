@@ -47,12 +47,13 @@ export function useSettings() {
           is_email_verified: user.is_email_verified || false,
         });
         
+        const prof = user?.profile || user?.Profile || {};
         setProfileData({
-          bio: user?.Profile?.bio || "",
-          headline: user?.Profile?.headline || "",
-          avatar_url: user?.Profile?.avatar_url || "",
-          username: user?.Profile?.username || user?.email?.split("@")[0] || "",
-          social_links: user?.Profile?.social_links || {
+          bio: prof.bio || "",
+          headline: prof.headline || "",
+          avatar_url: prof.avatar_url || "",
+          username: prof.username || user?.email?.split("@")[0] || "",
+          social_links: prof.social_links || {
             twitter: "",
             linkedin: "",
             github: "",

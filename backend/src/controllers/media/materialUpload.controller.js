@@ -5,7 +5,7 @@ import {
 } from "../../utils/supabaseStorage.util.js";
 
 
-export const uploadMaterial = async (req, res) => {
+export const uploadMaterial = async (req, res, next) => {
   try {
     // helpful log for debugging DNS/host issues (hostname only)
     try {
@@ -84,11 +84,6 @@ export const uploadMaterial = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Material upload error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to upload material",
-      error: error.message,
-    });
+    next(error);
   }
 };

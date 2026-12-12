@@ -1,7 +1,11 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import compression from "compression";
 import http from "http";
 import { Server } from "socket.io";
+import mongoose from "mongoose";
+import { isRedisAvailable } from "./caching/redis.util.js";
 import { errorHandler, notFound } from "./middlewares/error.middleware.js";
 import cookieParser from "cookie-parser";
 import { authenticate, authorize } from "./middlewares/auth.middleware.js";
@@ -40,15 +44,27 @@ import adminNotificationsRoutes from "./routes/admin/notifications.routes.js";
 import adminReportsRoutes from "./routes/admin/reports.routes.js";
 import adminSettingsRoutes from "./routes/admin/settings.routes.js";
 import adminUsersRoutes from "./routes/admin/users.routes.js";
+import adminInstructorApplicationsRoutes from "./routes/admin/instructorApplications.routes.js";
 import adminPlatformAnalyticsRoutes from "./routes/admin/platform-analytics.routes.js";
 import instructorCoursesRoutes from "./routes/instructor/courses.routes.js";
 import instructorAnalyticsRoutes from "./routes/instructor/analytics.routes.js";
 import { setupChatSocket } from "./sockets/chat.socket.js";
-import { connectRedis } from "./config/redis.js";
-import { initCronJobs } from "./cron/init.cron.js";
 
 const app = express();
 
+// DP-10 / AUTH-11: honor proxy headers only when explicitly configured
+// (numeric hop count, or an express trust-proxy name like "loopback").
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) {
+  app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+}
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+app.use(compression());
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:3000",
@@ -57,18 +73,51 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(
+  express.json({
+    limit: "2mb",
+    verify: (req, res, buf) => {
+      if (req.originalUrl && req.originalUrl.startsWith("/api/payments/webhook")) {
+        req.rawBody = buf;
+      }
+    },
+  })
+);
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use(cookieParser());
 
-// Apply general rate limiter to all API routes
-// app.use("/api", generalLimiter);
+// Apply general rate limiter to all API routes outside test environment
+if (process.env.NODE_ENV !== "test") {
+  app.use("/api", generalLimiter);
+}
 
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
     message: "LMS API is running",
     version: "1.0.0",
+  });
+});
+
+app.get("/health/live", (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: "alive",
+    uptime: process.uptime(),
+  });
+});
+
+app.get("/health/ready", (req, res) => {
+  const mongoReady = mongoose.connection.readyState === 1;
+  const redisReady = isRedisAvailable();
+  const healthy = mongoReady;
+  res.status(healthy ? 200 : 503).json({
+    success: healthy,
+    status: healthy ? "ready" : "degraded",
+    dependencies: {
+      mongodb: mongoReady ? "up" : "down",
+      redis: redisReady ? "up" : "degraded",
+    },
   });
 });
 
@@ -139,6 +188,13 @@ app.use(
 );
 app.use("/api/admin/users", authenticate, authorize("admin"), auditLogMiddleware, adminUsersRoutes);
 app.use(
+  "/api/admin/instructor-applications",
+  authenticate,
+  authorize("admin"),
+  auditLogMiddleware,
+  adminInstructorApplicationsRoutes
+);
+app.use(
   "/api/admin/platform-analytics",
   authenticate,
   authorize("admin"),
@@ -176,12 +232,11 @@ app.use("/api", lessonMaterialRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-connectRedis();
-
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    credentials: true,
     methods: ["GET", "POST"],
   },
 });

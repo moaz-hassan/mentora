@@ -1,6 +1,14 @@
 import mongoose from "mongoose";
 import { v4 as uuidv4 } from "uuid";
 
+/**
+ * Auth tokens (email verification / password reset).
+ *
+ * Hardened per DP-06: only the sha256 hash of the 6-digit code is stored
+ * (`token_hash`), failed attempts are counted (`attempts`, capped in
+ * `services/auth/token.service.js`), and the native MongoDB TTL index on
+ * `expires_at` purges expired tokens automatically.
+ */
 const tokenSchema = new mongoose.Schema(
   {
     _id: {
@@ -14,10 +22,14 @@ const tokenSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
-    token: {
+    token_hash: {
       type: String,
       required: true,
       index: true,
+    },
+    attempts: {
+      type: Number,
+      default: 0,
     },
     purpose: {
       type: String,

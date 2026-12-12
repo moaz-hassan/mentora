@@ -33,7 +33,7 @@ export default async function InstructorLayout({ children }) {
       }}
     >
       <AppSidebar variant="inset" user={userData} />
-      <SidebarInset>
+      <SidebarInset className="bg-canvas text-ink">
         <SiteHeader user={userData} />
         <AuthProvider>
           {children}

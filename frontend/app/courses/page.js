@@ -1,21 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import axios from "axios";
 import searchCourses from "@/lib/apiCalls/courses/getAllCourses.apiCall";
 import { getApiBaseUrl } from "@/lib/utils/apiHelpers";
-import SearchBar from "@/components/courses/SearchBar";
 import FiltersSidebar from "@/components/courses/FiltersSidebar";
 import CourseCard from "@/components/courses/CourseCard";
 import Pagination from "@/components/courses/Pagination";
 import { useCourseFilters } from "@/hooks/courses/useCourseFilters";
 import MobileFilterDialog from "@/components/courses/MobileFilterDialog";
 import Link from "next/link";
-import { BookOpen, SlidersHorizontal, ChevronDown, ChevronRight, Home, Search, Loader2 } from "lucide-react";
+import {
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronRight,
+  Home,
+  Search,
+  Loader2,
+  X,
+} from "lucide-react";
 
 const API_URL = getApiBaseUrl();
 
-export default function CoursesSearchPage() {
+function CoursesSearchContent() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -41,12 +48,10 @@ export default function CoursesSearchPage() {
     { value: "relevance", label: "Most Relevant" },
   ];
 
-  const {
-    filters,
-    setters,
-    actions,
-    activeFiltersCount
-  } = useCourseFilters([], coursesPerPage);
+  const { filters, setters, actions, activeFiltersCount } = useCourseFilters(
+    [],
+    coursesPerPage
+  );
 
   const {
     searchQuery,
@@ -55,7 +60,7 @@ export default function CoursesSearchPage() {
     selectedLevels,
     selectedRating,
     sortBy,
-    currentPage
+    currentPage,
   } = filters;
 
   const {
@@ -65,7 +70,7 @@ export default function CoursesSearchPage() {
     setCurrentPage,
     setMinPrice,
     setMaxPrice,
-    setLanguage
+    setLanguage,
   } = setters;
 
   const {
@@ -73,7 +78,7 @@ export default function CoursesSearchPage() {
     togglePriceFilter,
     toggleLevel,
     clearAllFilters,
-    handlePageChange
+    handlePageChange,
   } = actions;
 
   useEffect(() => {
@@ -91,7 +96,8 @@ export default function CoursesSearchPage() {
     }
   };
 
-  const handleSearch = () => {
+  const handleSearch = (e) => {
+    if (e) e.preventDefault();
     setCurrentPage(1);
     fetchCourses();
   };
@@ -153,253 +159,287 @@ export default function CoursesSearchPage() {
     return cat?.name || catId;
   };
 
-  // Show skeleton only on initial load
   if (isInitialLoad && loading) {
     return <CoursesSkeleton />;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950">
-      <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-            }}
-          />
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 relative">
-          <nav className="flex items-center gap-2 text-sm text-blue-200 mb-8 font-medium">
-            <Link href="/" className="hover:text-white transition-colors flex items-center gap-1.5">
-              <Home className="w-4 h-4" />
+    <div className="min-h-screen bg-canvas text-ink">
+      {/* Mentora v2 Editorial Catalog Header Band */}
+      <section className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+          <nav className="mb-4 flex items-center gap-2 text-xs font-medium text-ink-muted">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 transition-colors hover:text-brand"
+            >
+              <Home className="size-3.5" />
               Home
             </Link>
-            <ChevronRight className="w-4 h-4 text-blue-300" />
-            <span className="text-white bg-white/10 px-3 py-1 rounded-full text-xs border border-white/10 backdrop-blur-sm">
-              Courses
-            </span>
+            <ChevronRight className="size-3.5 opacity-60" />
+            <span className="text-ink">Courses</span>
           </nav>
 
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
-              <BookOpen className="w-6 h-6 text-white" />
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+                Course Catalog · {totalCourses.toLocaleString()}{" "}
+                {totalCourses === 1 ? "Course" : "Courses"}
+              </p>
+              <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                Explore All Courses
+              </h1>
             </div>
-            <span className="text-blue-100 text-sm font-medium">{totalCourses} Courses Available</span>
-          </div>
 
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-3">Curated Courses</h1>
-          <p className="text-blue-100 text-lg max-w-2xl">
-            Explore our selection of premium modules designed for the lifelong scholar and creative
-            professional.
-          </p>
-        </div>
-      </div>
-
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex gap-8">
-          <div className="w-72 flex-shrink-0 hidden lg:block">
-            <FiltersSidebar
-              categories={allCategories}
-              selectedCategories={selectedCategories}
-              toggleCategory={toggleCategory}
-              priceFilters={priceFilters}
-              selectedPriceFilters={selectedPriceFilters}
-              togglePriceFilter={togglePriceFilter}
-              levels={levels}
-              selectedLevels={selectedLevels}
-              toggleLevel={toggleLevel}
-              selectedRating={selectedRating}
-              setSelectedRating={(r) => {
-                setSelectedRating(r);
-                setCurrentPage(1);
-              }}
-              searchQuery={searchQuery}
-              setSearchQuery={setSearchQuery}
-              setCurrentPage={setCurrentPage}
-              minPrice={filters.minPrice}
-              maxPrice={filters.maxPrice}
-              setMinPrice={setMinPrice}
-              setMaxPrice={setMaxPrice}
-              language={filters.language}
-              setLanguage={setLanguage}
-              onClearAll={clearAllFilters}
-              activeFiltersCount={activeFiltersCount}
-            />
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <SearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              onSearch={handleSearch}
-              onClear={() => setCurrentPage(1)}
-            />
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div className="flex items-center gap-4">
-                <p className="text-gray-600 dark:text-gray-400">
-                  <span className="font-semibold text-gray-900 dark:text-white">
-                    {totalCourses}
-                  </span>{" "}
-                  {totalCourses === 1 ? "course" : "courses"} found
-                </p>
-
-                <button
-                  onClick={() => setShowMobileFilters(true)}
-                  className="lg:hidden flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                  Filters
-                  {activeFiltersCount > 0 && (
-                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-blue-600 text-white rounded-full">
-                      {activeFiltersCount}
-                    </span>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-500 dark:text-gray-400">Sort by:</span>
-                <div className="relative">
-                  <select
-                    value={sortBy}
-                    onChange={(e) => {
-                      setSortBy(e.target.value);
+            {/* Search + Sort Toolbar */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <form onSubmit={handleSearch} className="relative w-full sm:w-[320px]">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by skill, topic, or instructor..."
+                  className="h-11 w-full rounded-[12px] border border-border bg-soft pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
                       setCurrentPage(1);
                     }}
-                    className="appearance-none pl-3 pr-8 py-2 text-sm font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer text-gray-900 dark:text-white"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
+                    aria-label="Clear search"
                   >
-                    {sortOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                </div>
+                    <X className="size-4" />
+                  </button>
+                )}
+              </form>
+
+              <div className="relative shrink-0">
+                <select
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Sort courses"
+                  className="h-11 w-full appearance-none rounded-[12px] border border-border bg-surface pl-4 pr-9 text-sm font-medium text-ink transition-colors hover:border-brand/50 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:w-[196px]"
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      Sort: {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
               </div>
             </div>
+          </div>
 
+          {/* Active Filter Chips */}
+          {activeFiltersCount > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+              <span className="text-xs font-medium text-ink-muted">
+                Active filters:
+              </span>
+              {selectedCategories.map((catId) => (
+                <span
+                  key={catId}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold text-brand"
+                >
+                  {getCategoryName(catId)}
+                  <button
+                    onClick={() => toggleCategory(catId)}
+                    className="transition-opacity hover:opacity-70"
+                    aria-label={`Remove ${getCategoryName(catId)}`}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
+              {selectedLevels.map((lvl) => (
+                <span
+                  key={lvl}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold capitalize text-brand"
+                >
+                  {lvl}
+                  <button
+                    onClick={() => toggleLevel(lvl)}
+                    className="transition-opacity hover:opacity-70"
+                    aria-label={`Remove ${lvl}`}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
+              {selectedPriceFilters.map((pf) => (
+                <span
+                  key={pf}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-soft px-3 py-1 text-xs font-semibold capitalize text-ink"
+                >
+                  {pf}
+                  <button
+                    onClick={() => togglePriceFilter(pf)}
+                    className="transition-opacity hover:opacity-70"
+                    aria-label={`Remove ${pf}`}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
+              {selectedRating > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold text-brand">
+                  ★ {selectedRating}+
+                  <button
+                    onClick={() => setSelectedRating(0)}
+                    className="transition-opacity hover:opacity-70"
+                    aria-label="Remove rating filter"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              )}
+              <button
+                onClick={clearAllFilters}
+                className="ml-1 text-xs font-semibold text-brand hover:underline"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
 
-            {activeFiltersCount > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
-                {selectedCategories.map((catId) => (
-                  <span
-                    key={catId}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-sm bg-blue-50 text-blue-700 rounded-full"
-                  >
-                    {getCategoryName(catId)}
-                    <button
-                      onClick={() => toggleCategory(catId)}
-                      className="hover:text-blue-900"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                {selectedLevels.map((lvl) => (
-                  <span
-                    key={lvl}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-sm bg-purple-50 text-purple-700 rounded-full capitalize"
-                  >
-                    {lvl}
-                    <button
-                      onClick={() => toggleLevel(lvl)}
-                      className="hover:text-purple-900"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                {selectedPriceFilters.map((pf) => (
-                  <span
-                    key={pf}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-sm bg-green-50 text-green-700 rounded-full capitalize"
-                  >
-                    {pf}
-                    <button
-                      onClick={() => togglePriceFilter(pf)}
-                      className="hover:text-green-900"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                {selectedRating > 0 && (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 text-sm bg-yellow-50 text-yellow-700 rounded-full">
-                    {selectedRating}+ Stars
-                    <button
-                      onClick={() => setSelectedRating(0)}
-                      className="hover:text-yellow-900"
-                    >
-                      ×
-                    </button>
+      {/* Main Catalog Workspace: Sticky Filter Sidebar + 3-Col Course Grid */}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <div className="flex flex-col gap-8 lg:flex-row">
+          {/* Desktop Sticky Filter Sidebar */}
+          <div className="hidden w-[272px] shrink-0 lg:block">
+            
+              <FiltersSidebar
+                categories={allCategories}
+                selectedCategories={selectedCategories}
+                toggleCategory={toggleCategory}
+                priceFilters={priceFilters}
+                selectedPriceFilters={selectedPriceFilters}
+                togglePriceFilter={togglePriceFilter}
+                levels={levels}
+                selectedLevels={selectedLevels}
+                toggleLevel={toggleLevel}
+                selectedRating={selectedRating}
+                setSelectedRating={(r) => {
+                  setSelectedRating(r);
+                  setCurrentPage(1);
+                }}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                setCurrentPage={setCurrentPage}
+                minPrice={filters.minPrice}
+                maxPrice={filters.maxPrice}
+                setMinPrice={setMinPrice}
+                setMaxPrice={setMaxPrice}
+                language={filters.language}
+                setLanguage={setLanguage}
+                onClearAll={clearAllFilters}
+                activeFiltersCount={activeFiltersCount}
+              />
+          
+          </div>
+
+          {/* Right Results Column */}
+          <div className="min-w-0 flex-1">
+            {/* Mobile Filter Trigger & Results Summary */}
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <p className="text-sm text-ink-muted">
+                Showing{" "}
+                <span className="font-semibold text-ink">
+                  {courses.length}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-ink">
+                  {totalCourses.toLocaleString()}
+                </span>{" "}
+                {totalCourses === 1 ? "course" : "courses"}
+              </p>
+
+              <button
+                onClick={() => setShowMobileFilters(true)}
+                className="inline-flex items-center gap-2 rounded-[12px] border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand/50 lg:hidden"
+              >
+                <SlidersHorizontal className="size-4 text-brand" />
+                Filters
+                {activeFiltersCount > 0 && (
+                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-white dark:text-[#092D2C]">
+                    {activeFiltersCount}
                   </span>
                 )}
-              </div>
-            )}
+              </button>
+            </div>
 
             {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 mb-6">
-                <h3 className="text-sm font-semibold text-red-800 dark:text-red-300 mb-1">
+              <div className="mb-6 rounded-[20px] border border-brand-danger/30 bg-brand-danger/10 p-6">
+                <h3 className="mb-1 text-sm font-semibold text-brand-danger">
                   Error Loading Courses
                 </h3>
-                <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+                <p className="text-sm text-ink-muted">{error}</p>
                 <button
-                  onClick={fetchCourses}
-                  className="mt-3 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700"
+                  onClick={() => fetchCourses()}
+                  className="mt-4 rounded-[12px] bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover dark:text-[#092D2C]"
                 >
                   Try Again
                 </button>
               </div>
             )}
 
-            {/* Loading overlay for filter changes */}
             {loading && !isInitialLoad && (
-              <div className="flex items-center justify-center py-12">
+              <div className="flex items-center justify-center py-16">
                 <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-400 animate-spin" />
-                  <span className="text-sm text-gray-500 dark:text-gray-400">Loading courses...</span>
+                  <Loader2 className="size-8 animate-spin text-brand" />
+                  <span className="text-sm text-ink-muted">
+                    Updating catalog...
+                  </span>
                 </div>
               </div>
             )}
 
             {!loading && !error && courses.length === 0 ? (
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
-                <div className="w-20 h-20 mx-auto mb-4 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center">
-                  <Search className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+              <div className="rounded-[20px] border border-border bg-surface p-12 text-center">
+                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand-tint text-brand">
+                  <Search className="size-7" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                  No courses found
+                <h3 className="mb-2 text-lg font-semibold text-ink">
+                  No courses match your filters
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">
-                  Try adjusting your search or filters.
+                <p className="mx-auto mb-6 max-w-md text-sm text-ink-muted">
+                  Try broadening your search keywords or clearing a few active
+                  filters to discover more learning tracks.
                 </p>
                 {activeFiltersCount > 0 && (
                   <button
                     onClick={clearAllFilters}
-                    className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700"
+                    className="rounded-[12px] bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover dark:text-[#092D2C]"
                   >
                     Clear All Filters
                   </button>
                 )}
               </div>
-            ) : !loading && (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
-                  {courses.map((course) => (
-                    <CourseCard key={course.id} course={course} />
-                  ))}
-                </div>
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                />
-              </>
+            ) : (
+              !loading && (
+                <>
+                  <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    {courses.map((course) => (
+                      <CourseCard key={course.id} course={course} />
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                  />
+                </>
+              )
             )}
           </div>
         </div>
@@ -431,35 +471,32 @@ export default function CoursesSearchPage() {
 
 function CoursesSkeleton() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950">
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="h-10 w-72 bg-white/20 rounded-lg animate-pulse mb-3" />
-          <div className="h-5 w-96 bg-white/20 rounded animate-pulse" />
+    <div className="min-h-screen bg-canvas">
+      <div className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="mb-3 h-4 w-36 animate-pulse rounded bg-soft" />
+          <div className="h-9 w-72 animate-pulse rounded-lg bg-soft" />
         </div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex gap-8">
-          <div className="w-72 flex-shrink-0 hidden lg:block">
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 h-[600px] animate-pulse" />
+          <div className="hidden w-[272px] shrink-0 lg:block">
+            <div className="h-[540px] animate-pulse rounded-[20px] border border-border bg-surface" />
           </div>
-          <div className="flex-1">
-            <div className="h-14 bg-gray-100 dark:bg-gray-800 rounded-xl animate-pulse mb-6" />
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {[...Array(6)].map((_, i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 overflow-hidden"
-                >
-                  <div className="h-44 bg-gray-200 dark:bg-gray-700 animate-pulse" />
-                  <div className="p-5 space-y-3">
-                    <div className="h-3 w-20 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-                    <div className="h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-                    <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-                  </div>
+          <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {[...Array(6)].map((_, i) => (
+              <div
+                key={i}
+                className="overflow-hidden rounded-[20px] border border-border bg-surface p-[18px]"
+              >
+                <div className="mb-4 h-[164px] animate-pulse rounded-[12px] bg-soft" />
+                <div className="space-y-3">
+                  <div className="h-3 w-24 animate-pulse rounded bg-soft" />
+                  <div className="h-5 w-full animate-pulse rounded bg-soft" />
+                  <div className="h-4 w-2/3 animate-pulse rounded bg-soft" />
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -467,3 +504,16 @@ function CoursesSkeleton() {
   );
 }
 
+export default function CoursesSearchPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-canvas text-ink-muted">
+          Loading courses...
+        </div>
+      }
+    >
+      <CoursesSearchContent />
+    </Suspense>
+  );
+}

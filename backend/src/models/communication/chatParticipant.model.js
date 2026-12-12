@@ -11,13 +11,20 @@ const chatParticipantSchema = new mongoose.Schema(
       type: String,
       required: true,
       ref: "ChatRoom",
-      index: true,
     },
     user_id: {
       type: String,
       required: true,
       ref: "User",
       index: true,
+    },
+    is_active: {
+      type: Boolean,
+      default: true,
+    },
+    last_read_at: {
+      type: Date,
+      default: null,
     },
     joined_at: {
       type: Date,

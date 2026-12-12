@@ -6,16 +6,19 @@ export function EditCourseHeader({ courseTitle }) {
     <div className="mb-8">
       <Link
         href="/dashboard/instructor/courses"
-        className="inline-flex items-center text-sm text-blue-600 hover:text-blue-700 mb-4"
+        className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand transition-colors hover:text-brand-hover"
       >
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Back to Courses
+        <ArrowLeft className="size-4" />
+        Back to My Courses
       </Link>
-      <h1 className="text-3xl font-bold text-neutral-900">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+        CURRICULUM & LESSON EDITOR
+      </p>
+      <h1 className="text-3xl font-semibold tracking-tight text-ink">
         Edit Course{courseTitle ? `: ${courseTitle}` : ""}
       </h1>
-      <p className="text-neutral-600 mt-2">
-        Update your course details and content
+      <p className="mt-1 text-sm text-ink-muted">
+        Update chapters, HLS video lessons, downloadable resources, and quizzes.
       </p>
     </div>
   );

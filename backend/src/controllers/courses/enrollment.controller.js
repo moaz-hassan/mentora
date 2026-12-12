@@ -37,7 +37,7 @@ export const checkEnrollment = async (req, res, next) => {
 
 export const getEnrollmentById = async (req, res, next) => {
   try {
-    const enrollment = await enrollmentService.getEnrollmentById(req.params.id);
+    const enrollment = await enrollmentService.getEnrollmentById(req.params.id, req.user);
 
     res.status(200).json({
       success: true,
@@ -232,21 +232,27 @@ export const getLessonDetail = async (req, res, next) => {
     const cacheKey = `lesson:${lessonId}:content`;
 
     if (isRedisAvailable()) {
-      const redis = getRedisClient();
-      const cached = await redis.get(cacheKey);
-      if (cached) {
-        lesson = JSON.parse(cached);
+      try {
+        const redis = getRedisClient();
+        const cached = await redis.get(cacheKey);
+        if (cached) {
+          lesson = JSON.parse(cached);
+        }
+      } catch (cacheErr) {
+        console.warn("Lesson cache read failed:", cacheErr.message);
       }
     }
 
-    
     if (!lesson) {
       lesson = await enrollmentService.getLessonContent(lessonId);
-      
+
       if (lesson && isRedisAvailable()) {
-        const redis = getRedisClient();
-        
-        await redis.setex(cacheKey, 3600, JSON.stringify(lesson));
+        try {
+          const redis = getRedisClient();
+          await redis.setex(cacheKey, 3600, JSON.stringify(lesson));
+        } catch (cacheErr) {
+          console.warn("Lesson cache write failed:", cacheErr.message);
+        }
       }
     }
 

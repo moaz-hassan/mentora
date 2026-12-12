@@ -45,11 +45,11 @@ class ChapterRepository {
     return await Chapter.create(chapterData);
   }
 
-  async updateById(chapterId, updateData) {
+  async updateById(chapterId, updateData, { session } = {}) {
     return await Chapter.findByIdAndUpdate(
       chapterId,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true, session }
     ).exec();
   }
 
@@ -72,9 +72,11 @@ class ChapterRepository {
     if (!chapter) return null;
 
     const { default: Quiz } = await import("../../models/courses/quiz.model.js");
-    const quizzes = await Quiz.find({ chapter_id: chapterId }).select("order_number").exec();
-    chapter._quizzes = quizzes;
-    return chapter;
+    const quizzes = await Quiz.find({ chapter_id: chapterId }).select("order_number").lean().exec();
+    const serialized = chapter.toJSON();
+    serialized.quizzes = quizzes;
+    serialized._quizzes = quizzes;
+    return serialized;
   }
 }
 

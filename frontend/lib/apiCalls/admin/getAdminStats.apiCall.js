@@ -20,12 +20,18 @@ export default async function getAdminStats() {
     ]);
 
     const stats = {
-      totalUsers: usersRes.data.success ? usersRes.data.count : 0,
-      totalCourses: coursesRes.data.success ? coursesRes.data.count : 0,
-      totalRevenue: 0, 
-      pendingReviews: pendingCoursesRes.data.success ? pendingCoursesRes.data.count : 0,
-      activeStudents: 0, 
-      newEnrollments: 0, 
+      totalUsers: usersRes.data.success
+        ? (usersRes.data.pagination?.total ?? usersRes.data.count ?? 0)
+        : 0,
+      totalCourses: coursesRes.data.success
+        ? (coursesRes.data.pagination?.total ?? coursesRes.data.count ?? 0)
+        : 0,
+      totalRevenue: 0,
+      pendingReviews: pendingCoursesRes.data.success
+        ? (pendingCoursesRes.data.pagination?.total ?? pendingCoursesRes.data.count ?? 0)
+        : 0,
+      activeStudents: 0,
+      newEnrollments: 0,
       openReports: reportsStatsRes.data.success ? reportsStatsRes.data.stats.pending : 0,
     };
 
@@ -40,7 +46,9 @@ export default async function getAdminStats() {
           action: "New course submitted for review",
           course: course.title,
           instructor: course.Instructor ? `${course.Instructor.first_name} ${course.Instructor.last_name}` : "Unknown",
-          time: course.created_at ? formatDistanceToNow(new Date(course.created_at), { addSuffix: true }) : "Recently",
+          time: (course.createdAt || course.created_at)
+            ? formatDistanceToNow(new Date(course.createdAt || course.created_at), { addSuffix: true })
+            : "Recently",
         });
       });
     }

@@ -1,12 +1,17 @@
 import { getRedisClient, isRedisAvailable } from "./redis.util.js";
 
+/**
+ * Generates a cache key scoped by user role/id when authenticated,
+ * preventing cross-user cache leaks if mounted on private endpoints.
+ */
 export const generateKey = (req) => {
-  return `${req.method}:${req.originalUrl}`;
+  const scope = req.user ? `u:${req.user.id}:${req.user.role}` : "public";
+  return `${scope}:${req.method}:${req.originalUrl}`;
 };
 
 export const getFromCache = async (req) => {
   if (!isRedisAvailable()) return null;
-  
+
   const redis = getRedisClient();
   if (!redis) return null;
 
@@ -48,6 +53,9 @@ export const deleteFromCache = async (req) => {
   }
 };
 
+/**
+ * Non-blocking pattern invalidation using Redis SCAN + UNLINK (never uses blocking KEYS).
+ */
 export const invalidateCache = async (pattern) => {
   if (!isRedisAvailable()) return;
 
@@ -55,12 +63,15 @@ export const invalidateCache = async (pattern) => {
   if (!redis) return;
 
   try {
-    const keys = await redis.keys(pattern);
-    if (keys.length > 0) {
-      await redis.del(...keys);
-    }
+    let cursor = "0";
+    do {
+      const [nextCursor, keys] = await redis.scan(cursor, "MATCH", pattern, "COUNT", 100);
+      cursor = nextCursor;
+      if (keys.length > 0) {
+        await redis.unlink(...keys);
+      }
+    } while (cursor !== "0");
   } catch (error) {
     console.warn(`Cache invalidate error for pattern ${pattern}:`, error.message);
   }
 };
-

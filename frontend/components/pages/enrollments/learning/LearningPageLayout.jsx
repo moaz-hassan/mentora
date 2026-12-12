@@ -1,53 +1,56 @@
 "use client";
 
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
-
 
 export default function LearningPageLayout({
   header,
   sidebar,
   mainContent,
-  sidebarWidth = "320px",
+  sidebarWidth = "380px",
 }) {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {}
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       {header}
 
-      {}
-      <div className="flex-1 flex">
-        {}
+      <div className="flex flex-1 flex-col lg:flex-row">
+        {/* Main Theater & Learning Workspace (Left on Desktop — Mentora v2) */}
+        <main className="min-w-0 flex-1 overflow-y-auto bg-canvas">
+          {mainContent}
+        </main>
+
+        {/* Right Curriculum Drawer (Desktop — Mentora v2) */}
         <aside
-          className="hidden lg:block border-r bg-muted/30 overflow-y-auto"
+          className="hidden shrink-0 overflow-y-auto border-l border-border bg-surface lg:block"
           style={{ width: sidebarWidth, minWidth: sidebarWidth }}
         >
           {sidebar}
         </aside>
 
-        {}
-        <div className="lg:hidden fixed bottom-4 left-4 z-50">
-          <Sheet open={isMobileSidebarOpen} onOpenChange={setIsMobileSidebarOpen}>
+        {/* Mobile Curriculum Sheet Trigger */}
+        <div className="fixed bottom-5 right-5 z-50 lg:hidden">
+          <Sheet
+            open={isMobileSidebarOpen}
+            onOpenChange={setIsMobileSidebarOpen}
+          >
             <SheetTrigger asChild>
-              <Button size="icon" className="rounded-full shadow-lg">
-                <Menu className="h-5 w-5" />
+              <Button
+                size="icon"
+                className="size-12 rounded-full bg-brand text-white shadow-xl hover:bg-brand-hover dark:text-[#092D2C]"
+                aria-label="Open course curriculum"
+              >
+                <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-80 p-0">
+            <SheetContent side="right" className="w-[340px] p-0 sm:w-[380px]">
               {sidebar}
             </SheetContent>
           </Sheet>
         </div>
-
-        {}
-        <main className="flex-1 overflow-y-auto">
-          {mainContent}
-        </main>
       </div>
     </div>
   );

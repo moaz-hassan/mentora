@@ -26,11 +26,11 @@ import {
 import { cn } from "@/lib/utils";
 
 const COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
+  "#087F79",
+  "#0B7991",
+  "#4EC4B1",
+  "#16785B",
+  "#F59E0B",
 ];
 
 
@@ -151,11 +151,11 @@ export function ChartWrapper({
   };
 
   return (
-    <Card className={cn("", className)}>
+    <Card className={cn("rounded-[20px] border border-border bg-surface shadow-[0_4px_16px_rgba(20,45,48,0.04)]", className)}>
       {(title || description) && (
         <CardHeader>
-          {title && <CardTitle>{title}</CardTitle>}
-          {description && <CardDescription>{description}</CardDescription>}
+          {title && <CardTitle className="text-base font-semibold text-ink">{title}</CardTitle>}
+          {description && <CardDescription className="text-xs text-ink-muted">{description}</CardDescription>}
         </CardHeader>
       )}
       <CardContent>

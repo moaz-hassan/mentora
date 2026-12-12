@@ -60,6 +60,9 @@ errorLogSchema.virtual("id").get(function () {
   return this._id;
 });
 
+// 90-day TTL retention policy for error logs
+errorLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
+
 const ErrorLog =
   mongoose.models.ErrorLog || mongoose.model("ErrorLog", errorLogSchema);
 

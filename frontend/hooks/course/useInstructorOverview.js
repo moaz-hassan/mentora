@@ -27,52 +27,47 @@ export function useInstructorOverview() {
       setError(null);
 
       
-      const analyticsResponse = await getInstructorAnalytics(null, 30);
-      const analyticsData = analyticsResponse.data;
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setMonth(startDate.getMonth() - 6);
 
-      
-      const coursesResponse = await getAllInstructorCourses();
-      const coursesData = coursesResponse.data || [];
+      const [
+        analyticsRes,
+        coursesRes,
+        unreadRes,
+        enrollmentRes,
+        revenueRes,
+      ] = await Promise.allSettled([
+        getInstructorAnalytics(null, 30),
+        getAllInstructorCourses(),
+        getUnreadCount(),
+        getEnrollmentTrend(30, "day"),
+        getRevenueAnalytics(startDate.toISOString(), endDate.toISOString()),
+      ]);
 
-      
-      let unreadCount = 0;
-      try {
-        const unreadResponse = await getUnreadCount();
-        unreadCount = unreadResponse.data?.unreadCount || 0;
-      } catch (err) {
-        console.warn("Could not fetch unread count:", err);
-      }
+      const analyticsData =
+        analyticsRes.status === "fulfilled" ? analyticsRes.value?.data || {} : {};
+      const coursesData =
+        coursesRes.status === "fulfilled" ? coursesRes.value?.data || [] : [];
+      const unreadCount =
+        unreadRes.status === "fulfilled" ? unreadRes.value?.data?.unreadCount || 0 : 0;
 
-      
-      try {
-        const enrollmentResponse = await getEnrollmentTrend(30, "day");
-        setEnrollmentData(enrollmentResponse.data?.enrollments || []);
-      } catch (err) {
-        console.warn("Could not fetch enrollment trend:", err);
+      if (enrollmentRes.status === "fulfilled") {
+        setEnrollmentData(enrollmentRes.value?.data?.enrollments || []);
+      } else {
         setEnrollmentData([]);
       }
 
-      
-      try {
-        const endDate = new Date();
-        const startDate = new Date();
-        startDate.setMonth(startDate.getMonth() - 6);
-
-        const revenueResponse = await getRevenueAnalytics(
-          startDate.toISOString(),
-          endDate.toISOString()
+      if (revenueRes.status === "fulfilled") {
+        const revenueByMonth = revenueRes.value?.data?.revenue_by_month || [];
+        setRevenueData(
+          revenueByMonth.map((item) => ({
+            month: item.month,
+            revenue: parseFloat(item.revenue),
+            sales: item.sales,
+          }))
         );
-        const revenueByMonth = revenueResponse.data?.revenue_by_month || [];
-
-        const chartData = revenueByMonth.map((item) => ({
-          month: item.month,
-          revenue: parseFloat(item.revenue),
-          sales: item.sales,
-        }));
-
-        setRevenueData(chartData);
-      } catch (err) {
-        console.warn("Could not fetch revenue data:", err);
+      } else {
         setRevenueData([]);
       }
 

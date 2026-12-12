@@ -3,14 +3,14 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-if (!process.env.REDIS_HOST || !process.env.REDIS_PORT) {
-  throw new Error("❌ REDIS_HOST or REDIS_PORT is not defined in environment variables");
-}
+const REDIS_HOST = process.env.REDIS_HOST || "127.0.0.1";
+const REDIS_PORT = Number(process.env.REDIS_PORT) || 6379;
 
 const redisClient = new Redis({
-  host: process.env.REDIS_HOST,
-  port: Number(process.env.REDIS_PORT), 
-  password: process.env.REDIS_PASSWORD || undefined, 
+  host: REDIS_HOST,
+  port: REDIS_PORT,
+  password: process.env.REDIS_PASSWORD || undefined,
+  lazyConnect: process.env.NODE_ENV === "test",
   retryStrategy: (times) => {
     return Math.min(times * 50, 2000);
   },
@@ -41,4 +41,14 @@ async function connectRedis() {
   }
 }
 
-export { redisClient, connectRedis };
+async function disconnectRedis() {
+  try {
+    if (redisClient.status !== "end" && redisClient.status !== "wait") {
+      await redisClient.quit();
+    }
+  } catch (error) {
+    console.error("❌ Redis disconnect error:", error.message);
+  }
+}
+
+export { redisClient, connectRedis, disconnectRedis };

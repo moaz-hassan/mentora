@@ -1,32 +1,17 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { 
-  KeyRound, 
-  ArrowLeft, 
-  CheckCircle2, 
-  Loader2Icon,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff
-} from "lucide-react";
+
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { KeyRound, ArrowLeft, ArrowRight, CheckCircle2, Loader2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import resetPassword from "@/lib/apiCalls/auth/resetPassword.apiCalls";
-import ResetPasswordAnimation from "@/components/animations/ResetPasswordAnimation";
+import AuthShell from "@/components/auth/AuthShell";
 
-export default function ResetPasswordPage() {
+const INPUT_CLS =
+  "h-[44px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[14px] text-ink placeholder:text-ink-muted/80 focus:border-2 focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand-cyan/20 transition-all";
+
+function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
@@ -37,28 +22,23 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
 
-  
   useEffect(() => {
     const emailParam = searchParams.get("email");
     const tokenParam = searchParams.get("token");
-    
     if (emailParam) setEmail(emailParam);
     if (tokenParam) setToken(tokenParam);
   }, [searchParams]);
 
-  const handleResetPassword = async () => {
+  const handleResetPassword = async (e) => {
+    if (e) e.preventDefault();
     try {
       setLoading(true);
-      const response = await resetPassword(
-        email,
-        token,
-        newPassword,
-        confirmPassword
-      );
-
+      const response = await resetPassword(email, token, newPassword, confirmPassword);
       if (response.success) {
         toast.success(response.message || "Password reset successful!");
         setResetSuccess(true);
+      } else {
+        toast.error(response.error || response.message || "Failed to reset password");
       }
     } catch (error) {
       toast.error(error.message || "Failed to reset password");
@@ -68,193 +48,167 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4">
-      <div className="flex w-full max-w-6xl gap-8 items-center">
-        <div className="hidden lg:block lg:w-1/2">
-          <ResetPasswordAnimation />
+    <AuthShell>
+      {resetSuccess ? (
+        <div className="flex flex-col gap-5 py-2">
+          <div className="flex size-12 items-center justify-center rounded-[10px] bg-brand-tint text-brand">
+            <CheckCircle2 className="size-6" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
+              PASSWORD UPDATED
+            </p>
+            <h2 className="text-[32px] font-semibold leading-[1.1] text-ink">
+              You’re all set.
+            </h2>
+            <p className="text-[14px] leading-[1.6] text-ink-muted">
+              Your password has been updated and previous sessions have been signed out for security.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="flex h-[48px] w-full items-center justify-between rounded-[10px] bg-brand px-5 text-[14px] font-semibold text-brand-foreground hover:bg-brand-hover transition-all"
+          >
+            <span>Continue to Login</span>
+            <ArrowRight className="size-5" />
+          </Link>
         </div>
-        
-        <Card className="w-full lg:w-1/2 shadow-xl bg-slate-800/50 border-slate-700 backdrop-blur-sm">
-          <CardHeader className="space-y-3">
-            <Link
-              href="/login"
-              className="flex items-center text-sm text-slate-400 hover:text-white transition-colors mb-2"
-            >
-              <ArrowLeft className="w-4 h-4 mr-1" /> Back to login
-            </Link>
-            
-            <div className="mx-auto bg-teal-600 w-16 h-16 rounded-full flex items-center justify-center">
-              <KeyRound className="w-8 h-8 text-white" />
+      ) : (
+        <form onSubmit={handleResetPassword} className="flex flex-col gap-3.5">
+          <div className="flex size-10 items-center justify-center rounded-[10px] bg-brand-tint text-brand">
+            <KeyRound className="size-5" />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
+              PASSWORD RECOVERY
+            </p>
+            <h2 className="text-[28px] sm:text-[32px] font-semibold leading-[1.08] tracking-tight text-ink">
+              Choose a new password.
+            </h2>
+            <p className="text-[13px] leading-[1.5] text-ink-muted">
+              Enter your verification code and a strong new password.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="reset-email" className="text-[12px] font-semibold text-ink">
+                  Email
+                </label>
+                <input
+                  id="reset-email"
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="reset-token" className="text-[12px] font-semibold text-ink">
+                  Reset code
+                </label>
+                <input
+                  id="reset-token"
+                  type="text"
+                  required
+                  placeholder="6-digit code"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  className={INPUT_CLS}
+                />
+              </div>
             </div>
-            
-            <CardTitle className="text-2xl font-bold text-center text-white">
-              Reset Password
-            </CardTitle>
-            
-            <CardDescription className="text-center text-slate-400">
-              {resetSuccess
-                ? "Password changed successfully"
-                : "Enter your new password"}
-            </CardDescription>
-          </CardHeader>
-          
-          <CardContent>
-            {!resetSuccess ? (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-slate-300">Email Address</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="your.email@example.com"
-                      className="pl-10 bg-slate-900/50 border-slate-600 text-white placeholder:text-slate-500"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      readOnly
-                    />
-                  </div>
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="token" className="text-slate-300">Reset Token</Label>
-                  <div className="relative">
-                    <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input
-                      id="token"
-                      type="text"
-                      placeholder="Enter reset token"
-                      className="pl-10 bg-slate-900/50 border-slate-600 text-white placeholder:text-slate-500 focus:border-teal-500"
-                      value={token}
-                      onChange={(e) => setToken(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="new-password" className="text-slate-300">New Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input
-                      id="new-password"
-                      type={showNewPassword ? "text" : "password"}
-                      placeholder="Enter new password"
-                      className="pl-10 pr-10 bg-slate-900/50 border-slate-600 text-white placeholder:text-slate-500 focus:border-teal-500"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-                    >
-                      {showNewPassword ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="confirm-password" className="text-slate-300">Confirm Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input
-                      id="confirm-password"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Confirm new password"
-                      className="pl-10 pr-10 bg-slate-900/50 border-slate-600 text-white placeholder:text-slate-500 focus:border-teal-500"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleResetPassword}
-                  disabled={loading}
-                  className="w-full bg-teal-600 hover:bg-teal-700 text-white cursor-pointer transition-colors"
+            <div className="flex flex-col gap-1">
+              <label htmlFor="reset-new-pw" className="text-[12px] font-semibold text-ink">
+                New password
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="reset-new-pw"
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  placeholder="Min. 8 chars with uppercase, number & symbol"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className={`${INPUT_CLS} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  className="absolute right-1.5 flex size-9 items-center justify-center rounded-[8px] text-ink-muted hover:text-ink cursor-pointer"
                 >
-                  {loading ? (
-                    <>
-                      <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-                      Resetting Password...
-                    </>
+                  {showNewPassword ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="reset-confirm-pw" className="text-[12px] font-semibold text-ink">
+                Confirm new password
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="reset-confirm-pw"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  placeholder="Re-enter your new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={`${INPUT_CLS} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="absolute right-1.5 flex size-9 items-center justify-center rounded-[8px] text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="size-[18px]" />
                   ) : (
-                    "Reset Password"
+                    <Eye className="size-[18px]" />
                   )}
-                </Button>
+                </button>
               </div>
-            ) : (
-              <div className="space-y-4 text-center py-6">
-                <div className="mx-auto w-16 h-16 bg-green-900/30 rounded-full flex items-center justify-center animate-bounce">
-                  <CheckCircle2 className="w-8 h-8 text-green-400" />
-                </div>
-                
-                <div className="space-y-2">
-                  <h3 className="text-lg font-semibold text-white">
-                    Password Reset Successful!
-                  </h3>
-                  <p className="text-sm text-slate-400">
-                    Your password has been changed successfully.
-                  </p>
-                  <p className="text-sm text-slate-400">
-                    You can now log in with your new password.
-                  </p>
-                </div>
+            </div>
+          </div>
 
-                <Link href="/login">
-                  <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white transition-colors">
-                    Go to Login
-                  </Button>
-                </Link>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex h-[48px] w-full items-center justify-between rounded-[10px] bg-brand px-5 text-[14px] font-semibold text-brand-foreground hover:bg-brand-hover active:bg-brand-pressed disabled:opacity-60 transition-all cursor-pointer"
+          >
+            <span>{loading ? "Updating password..." : "Reset Password"}</span>
+            {loading ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-5" />}
+          </button>
 
-      <style jsx global>{`
-        @keyframes spin-slow {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-        
-        @keyframes spin-slow-reverse {
-          from {
-            transform: rotate(360deg);
-          }
-          to {
-            transform: rotate(0deg);
-          }
-        }
-        
-        .animate-spin-slow {
-          animation: spin-slow 8s linear infinite;
-        }
-        
-        .animate-spin-slow-reverse {
-          animation: spin-slow-reverse 6s linear infinite;
-        }
-      `}</style>
-    </div>
+          <Link
+            href="/login"
+            className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[10px] border border-border bg-surface text-[14px] font-semibold text-brand hover:bg-soft transition-colors"
+          >
+            <ArrowLeft className="size-4" />
+            <span>Back to Login</span>
+          </Link>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-canvas text-ink">
+          Loading...
+        </div>
+      }
+    >
+      <ResetPasswordContent />
+    </Suspense>
   );
 }

@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Star, Users, Clock } from "lucide-react";
+import { Star, Clock, Users, ArrowRight } from "lucide-react";
 
+/**
+ * Mentora Course Card — aligned to Figma 01 Design System:
+ * Solid surface card · rounded-[20px] · p-[18px] · gap-[18px] · 1px hairline border
+ * Media slot rounded-[12px] h-[164px] · Eyebrow accent · 21px semibold title · "View course →"
+ */
 export default function CourseCard({ course }) {
-  
   const getDiscountedPrice = () => {
     if (!course.have_discount) return null;
     if (course.discount_type === "percentage") {
@@ -14,97 +18,137 @@ export default function CourseCard({ course }) {
   };
 
   const discountedPrice = getDiscountedPrice();
-  const discountPercentage = course.have_discount && course.discount_type === "percentage" 
-    ? course.discount_value 
-    : course.have_discount 
+  const discountPercentage =
+    course.have_discount && course.discount_type === "percentage"
+      ? course.discount_value
+      : course.have_discount && course.price > 0
       ? Math.round((course.discount_value / course.price) * 100)
       : 0;
+
+  const categoryLabel = course.category
+    ? String(course.category).split("/").pop()
+    : course.badge || "Course";
+
+  const instructorName =
+    typeof course.instructor === "string"
+      ? course.instructor
+      : course.instructor?.name ||
+        (course.Instructor
+          ? `${course.Instructor.first_name || ""} ${course.Instructor.last_name || ""}`.trim()
+          : "");
+
+  const ratingValue =
+    typeof course.rating === "number"
+      ? course.rating
+      : typeof course.average_rating === "number"
+      ? course.average_rating
+      : null;
+
+  const studentCount =
+    course.students ?? course.enrollment_count ?? 0;
 
   return (
     <Link
       href={`/courses/${course.id}`}
-      className="group bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-xl hover:border-gray-200 transition-all duration-300 flex flex-col h-full"
+      className="group flex h-full flex-col gap-[18px] rounded-[20px] border border-border bg-surface p-[18px] transition-all duration-200 hover:border-brand/50 hover:shadow-[0_12px_32px_rgba(20,45,48,0.08)] dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
     >
-      {}
-      <div className="relative h-44 overflow-hidden">
-        <img
-          src={course.thumbnail_url || "/images/defaults/course-placeholder.jpg"}
-          alt={course.title}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-        />
-        
-        {}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        
-        {}
-        {/* category / tag on image */}
-        {((course.category && typeof course.category === 'string') || course.badge) && (
-          <span className="absolute top-3 left-3 px-2.5 py-1 text-xs font-semibold text-white rounded-md shadow-lg bg-gradient-to-r from-indigo-600 to-blue-500 uppercase">
-            {course.category ? String(course.category).split("/").pop() : course.badge}
-          </span>
+      {/* Media slot — rounded-[12px] h-[164px] */}
+      <div className="relative h-[164px] w-full overflow-hidden rounded-[12px] bg-brand-tint">
+        {course.thumbnail_url ? (
+          <img
+            src={course.thumbnail_url}
+            alt={course.title}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center px-4 text-center">
+            <span className="text-[28px] font-semibold tracking-tight text-brand line-clamp-2">
+              {course.title}
+            </span>
+          </div>
         )}
 
-        {}
         {course.have_discount && discountPercentage > 0 && (
-          <span className="absolute top-3 right-3 px-2 py-1 text-xs font-bold text-white bg-red-500 rounded-md shadow-lg">
+          <span className="absolute top-2.5 right-2.5 rounded-full bg-brand-danger px-2.5 py-1 text-[11px] font-semibold text-white dark:text-[#102B2C]">
             -{discountPercentage}%
           </span>
         )}
-
-        {}
-        <span className="absolute bottom-3 right-3 px-2 py-1 text-xs font-medium text-white bg-black/50 backdrop-blur-sm rounded capitalize">
-          {course.level}
-        </span>
       </div>
 
-      {}
-      <div className="p-5 flex flex-col flex-1">
-        {/* Title + price row */}
-        <div className="flex items-start justify-between gap-4">
-          <h3 className="text-base font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors">
-            {course.title}
-          </h3>
-
-          <div className="text-right ml-2">
-            {course.price === 0 ? (
-              <div className="text-lg font-bold text-green-600">Free</div>
-            ) : (
-              <div className="text-lg font-bold text-gray-900">${discountedPrice ? discountedPrice.toFixed(2) : course.price?.toFixed(2)}</div>
-            )}
-            {discountedPrice && (
-              <div className="text-xs text-gray-400 line-through">${course.price?.toFixed(2)}</div>
-            )}
-          </div>
-        </div>
-
-        {/* Instructor */}
-        <div className="flex items-center gap-3 text-sm text-gray-500 mb-3">
-          {course.instructor_avatar ? (
-            <img src={course.instructor_avatar} alt={course.instructor} className="w-8 h-8 rounded-full object-cover" />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs text-gray-700">{(course.instructor || "").split(" ").map(s=>s[0]).slice(0,2).join("")}</div>
+      {/* Content */}
+      <div className="flex flex-1 flex-col">
+        {/* Eyebrow + Level */}
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand truncate">
+            {categoryLabel}
+          </span>
+          {course.level && (
+            <span className="text-[12px] font-medium capitalize text-ink-muted shrink-0">
+              {course.level}
+            </span>
           )}
-          <div className="leading-tight">
-            <div className="text-sm text-gray-900">{course.instructor}</div>
-            <div className="text-xs text-gray-500">{course.instructor_title || "Instructor"}</div>
-          </div>
         </div>
 
-        {/* metadata row */}
-        <div className="flex items-center gap-6 mb-2 text-sm text-gray-500">
-          <div className="flex items-center gap-1">
-            <Clock className="w-4 h-4" />
-            <span>{formatDuration(course.duration || course.intro_video_duration)}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-            <span className="font-medium text-gray-900">{course.rating?.toFixed(1) || "N/A"}</span>
-          </div>
+        {/* Title (21px semibold) */}
+        <h3 className="mb-1.5 text-[20px] font-semibold leading-[1.28] text-ink line-clamp-2 transition-colors group-hover:text-brand">
+          {course.title}
+        </h3>
+
+        {/* Subtitle or Instructor */}
+        <p className="mb-3 text-[14px] leading-[1.55] text-ink-muted line-clamp-2">
+          {course.subtitle || instructorName || "Structured lessons & hands-on practice"}
+        </p>
+
+        {/* Metadata row */}
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-ink-muted">
+          {instructorName && course.subtitle && (
+            <span className="truncate max-w-[140px] font-medium text-ink">
+              {instructorName}
+            </span>
+          )}
+          {(course.duration || course.intro_video_duration) ? (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3.5 text-brand" />
+              {formatDuration(course.duration || course.intro_video_duration)}
+            </span>
+          ) : null}
+          {ratingValue !== null && ratingValue > 0 && (
+            <span className="inline-flex items-center gap-1 font-medium text-ink">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              {ratingValue.toFixed(1)}
+            </span>
+          )}
+          {studentCount > 0 && (
+            <span className="inline-flex items-center gap-1">
+              <Users className="size-3.5" />
+              {studentCount.toLocaleString()}
+            </span>
+          )}
         </div>
 
-        <div className="mt-auto pt-4 border-t border-gray-100 flex items-center justify-between">
-          <span className="text-xs font-medium px-2 py-1 bg-blue-50 text-blue-700 rounded-full">Enroll Now</span>
-          <div className="text-xs text-gray-400">{course.students?.toLocaleString() || 0} students</div>
+        {/* Footer: Price + View course CTA */}
+        <div className="mt-auto flex items-center justify-between border-t border-border pt-3.5">
+          <div className="flex items-baseline gap-2">
+            {Number(course.price || 0) === 0 ? (
+              <span className="text-[16px] font-semibold text-brand-success">Free</span>
+            ) : (
+              <>
+                <span className="text-[16px] font-semibold text-ink">
+                  ${discountedPrice !== null ? discountedPrice.toFixed(2) : Number(course.price).toFixed(2)}
+                </span>
+                {discountedPrice !== null && (
+                  <span className="text-[12px] text-ink-muted line-through">
+                    ${Number(course.price).toFixed(2)}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-brand transition-transform group-hover:translate-x-0.5">
+            View course
+            <ArrowRight className="size-4" />
+          </span>
         </div>
       </div>
     </Link>
@@ -113,7 +157,6 @@ export default function CourseCard({ course }) {
 
 function formatDuration(val) {
   if (!val && val !== 0) return "—";
-  // assume seconds or minutes: if > 1800 treat as seconds
   const seconds = Number(val);
   if (isNaN(seconds)) return "—";
   const mins = Math.round(seconds / 60);

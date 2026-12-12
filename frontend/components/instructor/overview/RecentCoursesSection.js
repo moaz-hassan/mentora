@@ -1,23 +1,23 @@
 import Link from "next/link";
-import { BookOpen, Plus, Users, Star } from "lucide-react";
+import { BookOpen, Plus, Users, Star, ArrowRight } from "lucide-react";
 
 function getStatusBadge(status) {
   const statusConfig = {
-    approved: "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400",
-    pending: "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400",
-    under_review: "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400",
-    rejected: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400",
-    draft: "bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-400",
+    approved: "bg-brand-tint text-brand",
+    pending: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    under_review: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    rejected: "bg-brand-danger/10 text-brand-danger",
+    draft: "bg-soft text-ink-muted",
   };
-  return statusConfig[status] || "bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-400";
+  return statusConfig[status] || "bg-soft text-ink-muted";
 }
 
 function getStatusText(status) {
   const statusTexts = {
     approved: "Published",
-    pending: "Pending",
+    pending: "Pending Review",
     under_review: "Under Review",
-    rejected: "Rejected",
+    rejected: "Needs Revision",
     draft: "Draft",
   };
   return statusTexts[status] || status;
@@ -25,68 +25,87 @@ function getStatusText(status) {
 
 export function RecentCoursesSection({ courses }) {
   return (
-    <div className="bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-200 dark:border-neutral-800 p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Courses</h2>
+    <div className="rounded-[20px] border border-border bg-surface p-6">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold text-ink">Recent Courses</h2>
+          <p className="text-xs text-ink-muted">
+            Your latest published and in-progress tracks
+          </p>
+        </div>
         <Link
           href="/dashboard/instructor/courses"
-          className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
         >
-          View All →
+          View all
+          <ArrowRight className="size-4" />
         </Link>
       </div>
 
       {courses.length === 0 ? (
-        <div className="text-center py-12">
-          <BookOpen className="w-16 h-16 text-gray-400 dark:text-neutral-600 mx-auto mb-4" />
-          <p className="text-gray-600 dark:text-neutral-400 mb-4">You haven't created any courses yet</p>
+        <div className="rounded-[16px] bg-soft py-12 text-center">
+          <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-tint text-brand">
+            <BookOpen className="size-6" />
+          </div>
+          <p className="mb-4 text-sm text-ink-muted">
+            You haven&apos;t created any courses yet.
+          </p>
           <Link
             href="/dashboard/instructor/create-course"
-            className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+            className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover dark:text-[#092D2C]"
           >
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="size-4" />
             Create Your First Course
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
-            <div
+            <Link
               key={course.id}
-              className="border border-gray-200 dark:border-neutral-800 rounded-lg overflow-hidden hover:shadow-md transition-shadow bg-white dark:bg-neutral-900"
+              href={`/dashboard/instructor/courses/${course.id}/edit`}
+              className="group overflow-hidden rounded-[16px] border border-border bg-canvas transition-all hover:border-brand/50 hover:shadow-md"
             >
-              <img
-                src={course.thumbnail_url}
-                alt={course.title}
-                className="w-full h-40 object-cover"
-              />
+              <div className="h-36 w-full overflow-hidden bg-brand-tint">
+                {course.thumbnail_url ? (
+                  <img
+                    src={course.thumbnail_url}
+                    alt={course.title}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-brand">
+                    <BookOpen className="size-8" />
+                  </div>
+                )}
+              </div>
               <div className="p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-medium text-gray-900 dark:text-white line-clamp-2">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h3 className="line-clamp-2 text-sm font-semibold text-ink group-hover:text-brand">
                     {course.title}
                   </h3>
                   <span
-                    className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusBadge(
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadge(
                       course.status
                     )}`}
                   >
                     {getStatusText(course.status)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-sm text-gray-600 dark:text-neutral-400">
-                  <div className="flex items-center">
-                    <Users className="w-4 h-4 mr-1" />
-                    {course.students} students
-                  </div>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="size-3.5 text-brand" />
+                    {course.students || 0} students
+                  </span>
                   {course.rating > 0 && (
-                    <div className="flex items-center">
-                      <Star className="w-4 h-4 mr-1 text-yellow-400 fill-current" />
+                    <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                      <Star className="size-3.5 fill-amber-400 text-amber-400" />
                       {course.rating.toFixed(1)}
-                    </div>
+                    </span>
                   )}
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

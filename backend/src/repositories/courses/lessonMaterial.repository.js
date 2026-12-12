@@ -11,34 +11,41 @@ class LessonMaterialRepository {
     return await LessonMaterial.findById(materialId).exec();
   }
 
-  async create(materialData) {
+  async create(materialData, { session } = {}) {
+    if (session) {
+      const [created] = await LessonMaterial.create([materialData], { session });
+      return created;
+    }
     return await LessonMaterial.create(materialData);
   }
 
-  async updateById(materialId, updateData) {
+  async updateById(materialId, updateData, { session } = {}) {
     return await LessonMaterial.findByIdAndUpdate(
       materialId,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true, session }
     ).exec();
   }
 
-  async deleteById(materialId) {
-    return await LessonMaterial.findByIdAndDelete(materialId).exec();
+  async deleteById(materialId, { session } = {}) {
+    return await LessonMaterial.findByIdAndDelete(materialId, { session }).exec();
   }
 
   async countByLessonId(lessonId) {
     return await LessonMaterial.countDocuments({ lesson_id: lessonId }).exec();
   }
 
-  async updateOrder(materials) {
-    return await Promise.all(
-      materials.map((item) =>
-        LessonMaterial.findByIdAndUpdate(item.id, {
-          $set: { order_number: item.order_number },
-        }).exec()
-      )
-    );
+  async updateOrder(materials, { session } = {}) {
+    if (!Array.isArray(materials) || materials.length === 0) {
+      return { modifiedCount: 0 };
+    }
+    const ops = materials.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { order_number: item.order_number } },
+      },
+    }));
+    return await LessonMaterial.bulkWrite(ops, { session });
   }
 }
 

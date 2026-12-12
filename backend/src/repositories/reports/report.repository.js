@@ -15,7 +15,7 @@ class ReportRepository {
   }
 
   async updateById(id, updateData) {
-    return await Report.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true }).exec();
+    return await Report.findByIdAndUpdate(id, { $set: updateData }, { returnDocument: "after", runValidators: true }).exec();
   }
 
   async count(filter = {}) {

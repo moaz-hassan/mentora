@@ -1,10 +1,15 @@
 import { chatParticipantRepository } from "../../repositories/communication/chat.repository.js";
 
+/**
+ * Always derives userId from the JWT-authenticated `socket.userId`,
+ * never trusting client-supplied `{ userId }`.
+ */
 export const authenticateHandler = (io, socket, connectedUsers) => {
-  return async ({ userId }) => {
+  return async () => {
     try {
+      const userId = socket.userId;
       if (!userId) {
-        socket.emit("error", { message: "User ID is required" });
+        socket.emit("error", { message: "Socket is not authenticated" });
         return;
       }
 
@@ -12,7 +17,6 @@ export const authenticateHandler = (io, socket, connectedUsers) => {
       const roomIds = participants.map((participant) => participant.room_id);
 
       connectedUsers.set(userId, socket.id);
-      socket.userId = userId;
 
       roomIds.forEach((roomId) => {
         socket.join(`room_${roomId}`);

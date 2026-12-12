@@ -1,4 +1,5 @@
 import Course from "../../models/courses/course.model.js";
+import escapeRegex from "../../utils/escapeRegex.js";
 
 class CourseRepository {
   async find(filter = {}, options = {}) {
@@ -62,7 +63,7 @@ class CourseRepository {
       // Fallback to regex if text index is building
     }
 
-    const regex = new RegExp(searchTerm.trim(), "i");
+    const regex = new RegExp(escapeRegex(searchTerm.trim()), "i");
     const regexFilter = {
       ...filter,
       $or: [
@@ -93,7 +94,7 @@ class CourseRepository {
     return await Course.findByIdAndUpdate(
       courseId,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     )
       .populate("Instructor", "id first_name last_name")
       .exec();
@@ -104,18 +105,11 @@ class CourseRepository {
   }
 
   async countByCategory(categoryIdentifier) {
-    return await Course.countDocuments({
-      $or: [{ category: categoryIdentifier }, { category_id: categoryIdentifier }],
-    }).exec();
+    return await Course.countDocuments({ category: categoryIdentifier }).exec();
   }
 
   async countBySubCategory(subCategoryIdentifier) {
-    return await Course.countDocuments({
-      $or: [
-        { subcategory: subCategoryIdentifier },
-        { subcategory_id: subCategoryIdentifier },
-      ],
-    }).exec();
+    return await Course.countDocuments({ subcategory: subCategoryIdentifier }).exec();
   }
 }
 

@@ -22,7 +22,7 @@ export const sendMail = async (to, subject, html) => {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log("Email sent successfully to:", to, "Message ID:", info.messageId);
+    console.log("Email sent. Message ID:", info.messageId);
     return info;
   } catch (err) {
     console.error("Email sending failed:", err.message);

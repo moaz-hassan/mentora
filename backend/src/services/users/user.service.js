@@ -1,181 +1,205 @@
-import bcrypt from "bcryptjs";
 import userRepository from "../../repositories/auth/user.repository.js";
-import profileRepository from "../../repositories/auth/profile.repository.js";
-import enrollmentRepository from "../../repositories/courses/enrollment.repository.js";
+import { recordSecurityEvent } from "../security/securityAudit.service.js";
+import { createError } from "../../utils/appError.js";
+import escapeRegex from "../../utils/escapeRegex.js";
 
-export const getAllUsers = async () => {
-  return await userRepository.find();
+/**
+ * Admin user-management surface (DP-11):
+ * - canonical fields only, explicit whitelist (no mass assignment — AUTH-26)
+ * - real pagination + total (no silent 20-row cap — AUTH-14)
+ * - self / last-admin guards (AUTH-13)
+ * - soft delete only; financial rows are never touched (DP-08)
+ * - role/status changes are audited (DP-14)
+ */
+
+const countActiveAdmins = () =>
+  userRepository.count({ role: "admin", is_active: true, deleted_at: null });
+
+export const getAllUsers = async ({ page = 1, limit = 20, search = "" } = {}) => {
+  const safePage = Math.max(Number(page) || 1, 1);
+  const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
+  const filter = { deleted_at: null };
+
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), "i");
+    filter.$or = [
+      { first_name: regex },
+      { last_name: regex },
+      { email: regex },
+    ];
+  }
+
+  const skip = (safePage - 1) * safeLimit;
+  const [users, total] = await Promise.all([
+    userRepository.find(filter, { skip, limit: safeLimit }),
+    userRepository.count(filter),
+  ]);
+
+  return {
+    users: users.map((user) => user.toJSON()),
+    total,
+    page: safePage,
+    limit: safeLimit,
+    totalPages: Math.ceil(total / safeLimit) || 1,
+  };
 };
 
 export const getUserById = async (userId) => {
   const user = await userRepository.findById(userId);
-
-  if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+  if (!user || user.deleted_at) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
   }
 
-  const userPayload = user.toJSON();
-  if (!userPayload.Profile) {
-    const profile = await profileRepository.findByUserId(userId);
-    userPayload.Profile = profile ? profile.toJSON() : userPayload.profile || {};
-  }
-
-  return userPayload;
+  return user.toJSON();
 };
 
-export const createUser = async (userData) => {
-  const { first_name, last_name, email, password, role = "student" } = userData;
-
-  const existingUser = await userRepository.findByEmail(email);
-  if (existingUser) {
-    const error = new Error("User with this email already exists");
-    error.statusCode = 400;
-    throw error;
+export const updateUser = async (userId, updateData, actor = null, ctx = {}) => {
+  const target = await userRepository.findById(userId);
+  if (!target || target.deleted_at) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
   }
 
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(password, salt);
-
-  const user = await userRepository.create({
-    first_name,
-    last_name,
-    email,
-    password: hashedPassword,
-    role,
-    profile: {
-      bio: "",
-      avatar_url: "",
-      headline: "",
-      social_links: {},
-    },
-  });
-
-  await profileRepository.create({
-    user_id: user.id,
-    bio: "",
-    avatar_url: "",
-    headline: "",
-    social_links: {},
-  });
-
-  const userResponse = user.toJSON();
-  delete userResponse.password;
-
-  return userResponse;
-};
-
-export const updateUserProfile = async (userId, updateData) => {
-  const allowedUpdateData = {};
+  // Whitelist only (AUTH-26): privileged fields have dedicated flows.
+  const allowedUpdates = {};
   if (updateData.first_name !== undefined) {
-    allowedUpdateData.first_name = updateData.first_name;
+    allowedUpdates.first_name = updateData.first_name;
   }
   if (updateData.last_name !== undefined) {
-    allowedUpdateData.last_name = updateData.last_name;
+    allowedUpdates.last_name = updateData.last_name;
   }
 
-  const user = await userRepository.updateById(userId, allowedUpdateData);
-  if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+  const roleChangeRequested =
+    updateData.role !== undefined && updateData.role !== target.role;
+
+  if (roleChangeRequested) {
+    if (target.is_active && target.role === "admin" && updateData.role !== "admin") {
+      const admins = await countActiveAdmins();
+      if (admins <= 1) {
+        throw createError(
+          "Cannot change the role of the last remaining admin",
+          400,
+          "LAST_ADMIN"
+        );
+      }
+    }
+
+    if (actor && userId === actor && updateData.role !== "admin") {
+      throw createError(
+        "You cannot demote your own admin account",
+        400,
+        "CANNOT_DEMOTE_SELF"
+      );
+    }
+
+    allowedUpdates.role = updateData.role;
   }
 
-  return user.toJSON();
+  const updated = await userRepository.updateByIdWithRevoke(
+    userId,
+    allowedUpdates,
+    roleChangeRequested
+  );
+
+  if (roleChangeRequested) {
+    await recordSecurityEvent({
+      action: "role_changed",
+      userId: actor,
+      ip: ctx.ip,
+      userAgent: ctx.userAgent,
+      metadata: {
+        target_user_id: target.id,
+        from: target.role,
+        to: updateData.role,
+      },
+    });
+  }
+
+  return updated.toJSON();
 };
 
-export const updateUser = async (userId, updateData) => {
-  const dataToUpdate = { ...updateData };
-
-  if (dataToUpdate.password) {
-    const salt = await bcrypt.genSalt(10);
-    dataToUpdate.password = await bcrypt.hash(dataToUpdate.password, salt);
+export const deleteUser = async (userId, actor = null, ctx = {}) => {
+  if (actor && userId === actor) {
+    throw createError("You cannot delete your own account", 400, "CANNOT_DELETE_SELF");
   }
 
-  const user = await userRepository.updateById(userId, dataToUpdate);
-  if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+  const target = await userRepository.findById(userId);
+  if (!target || target.deleted_at) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
   }
 
-  return user.toJSON();
-};
-
-export const deleteUser = async (userId) => {
-  const user = await userRepository.deleteById(userId);
-  if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+  if (target.is_active && target.role === "admin") {
+    const admins = await countActiveAdmins();
+    if (admins <= 1) {
+      throw createError(
+        "Cannot delete the last remaining admin",
+        400,
+        "LAST_ADMIN"
+      );
+    }
   }
 
-  await profileRepository.deleteByUserId(userId);
+  await userRepository.softDeleteById(userId);
+
+  await recordSecurityEvent({
+    action: "user_soft_deleted",
+    userId: actor,
+    ip: ctx.ip,
+    userAgent: ctx.userAgent,
+    metadata: { target_user_id: target.id, email: target.email },
+  });
+
   return { message: "User deleted successfully" };
 };
 
-export const becomeInstructor = async (userId) => {
-  const user = await userRepository.findById(userId);
-
-  if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  if (user.role === "instructor") {
-    const error = new Error("You are already an instructor");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (user.role === "admin") {
-    const error = new Error("Admins cannot become instructors");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (user.role !== "student") {
-    const error = new Error("Only students can become instructors");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const enrollmentCount = await enrollmentRepository.countByStudentId(userId);
-  if (enrollmentCount > 0) {
-    const error = new Error(
-      "You cannot become an instructor because you are enrolled in courses. Students with active enrollments cannot switch to instructor role."
+export const toggleUserStatus = async (userId, actor = null, ctx = {}) => {
+  if (actor && userId === actor) {
+    throw createError(
+      "You cannot change your own account status",
+      400,
+      "CANNOT_TOGGLE_SELF"
     );
-    error.statusCode = 400;
-    throw error;
   }
 
-  const updatedUser = await userRepository.updateById(userId, { role: "instructor" });
-  return updatedUser.toJSON();
-};
-
-export const toggleUserStatus = async (userId) => {
-  const user = await userRepository.findById(userId);
-  if (!user) {
-    const error = new Error("User not found");
-    error.statusCode = 404;
-    throw error;
+  const target = await userRepository.findById(userId);
+  if (!target || target.deleted_at) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
   }
 
-  const updatedUser = await userRepository.updateById(userId, {
-    is_active: !user.is_active,
+  if (target.is_active && target.role === "admin") {
+    const admins = await countActiveAdmins();
+    if (admins <= 1) {
+      throw createError(
+        "Cannot deactivate the last remaining admin",
+        400,
+        "LAST_ADMIN"
+      );
+    }
+  }
+
+  const updated = await userRepository.updateByIdWithRevoke(
+    userId,
+    { is_active: !target.is_active },
+    true // DP-04: status change revokes sessions atomically
+  );
+
+  await recordSecurityEvent({
+    action: "status_changed",
+    userId: actor,
+    ip: ctx.ip,
+    userAgent: ctx.userAgent,
+    metadata: {
+      target_user_id: target.id,
+      is_active: !target.is_active,
+    },
   });
 
-  return updatedUser.toJSON();
+  return updated.toJSON();
 };
 
 export default {
   getAllUsers,
   getUserById,
-  createUser,
-  updateUserProfile,
   updateUser,
   deleteUser,
-  becomeInstructor,
+  toggleUserStatus,
 };

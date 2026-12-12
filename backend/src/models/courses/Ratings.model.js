@@ -62,7 +62,6 @@ ratingsSchema.virtual("id").get(function () {
 
 // Compound unique index: student can only review a course once
 ratingsSchema.index({ student_id: 1, course_id: 1 }, { unique: true });
-ratingsSchema.index({ course_id: 1 });
 
 const Ratings = mongoose.models.Ratings || mongoose.model("Ratings", ratingsSchema);
 

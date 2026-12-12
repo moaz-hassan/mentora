@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Collapsible,
@@ -22,9 +20,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-
 export function AIInsightPanel({
-  title = "AI Insights",
+  title = "Gemini AI Insights",
   insights = [],
   loading = false,
   onRefresh,
@@ -48,65 +45,72 @@ export function AIInsightPanel({
   const getInsightIcon = (type) => {
     switch (type) {
       case "trend_up":
-        return <TrendingUp className="h-4 w-4 text-green-500" />;
+        return <TrendingUp className="size-4 text-brand" />;
       case "trend_down":
-        return <TrendingDown className="h-4 w-4 text-red-500" />;
+        return <TrendingDown className="size-4 text-brand-danger" />;
       case "warning":
-        return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+        return <AlertTriangle className="size-4 text-amber-500" />;
       case "suggestion":
-        return <Lightbulb className="h-4 w-4 text-blue-500" />;
+        return <Lightbulb className="size-4 text-brand" />;
       default:
-        return <Sparkles className="h-4 w-4 text-purple-500" />;
+        return <Sparkles className="size-4 text-brand" />;
     }
   };
 
-  const getInsightBadge = (priority) => {
-    const variants = {
-      high: "destructive",
-      medium: "default",
-      low: "secondary",
-    };
+  const getPriorityBadge = (priority) => {
+    const cls =
+      priority === "high"
+        ? "bg-brand-danger/10 text-brand-danger"
+        : priority === "medium"
+        ? "bg-brand-tint text-brand"
+        : "bg-soft text-ink-muted";
     return (
-      <Badge variant={variants[priority] || "secondary"} className="text-xs">
+      <span
+        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${cls}`}
+      >
         {priority}
-      </Badge>
+      </span>
     );
   };
 
-  const content = (
-    <div className="space-y-3">
+  const body = (
+    <div className="space-y-3 pt-4">
       {loading ? (
-        <>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-              <Skeleton className="h-4 w-4 rounded" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-              </div>
+        Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="flex items-start gap-3 rounded-[12px] bg-soft p-3.5">
+            <Skeleton className="size-4 rounded bg-border" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-3/4 bg-border" />
+              <Skeleton className="h-3 w-1/2 bg-border" />
             </div>
-          ))}
-        </>
+          </div>
+        ))
       ) : insights.length === 0 ? (
-        <div className="text-center py-6 text-muted-foreground">
-          <Sparkles className="h-8 w-8 mx-auto mb-2 opacity-50" />
-          <p>No insights available</p>
+        <div className="rounded-[12px] bg-soft py-6 text-center text-sm text-ink-muted">
+          <Sparkles className="mx-auto mb-2 size-6 text-brand opacity-70" />
+          <p>No insights available yet</p>
         </div>
       ) : (
         insights.map((insight, index) => (
           <div
             key={index}
-            className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted/70 transition-colors"
+            className="flex items-start gap-3 rounded-[12px] bg-soft p-3.5 transition-colors hover:bg-brand-tint/40"
           >
-            <div className="mt-0.5">{getInsightIcon(insight.type)}</div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <p className="font-medium text-sm">{insight.title}</p>
-                {insight.priority && getInsightBadge(insight.priority)}
+            <div className="mt-0.5 shrink-0">{getInsightIcon(insight.type)}</div>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-ink">{insight.title}</p>
+                {insight.priority && getPriorityBadge(insight.priority)}
               </div>
-              <p className="text-sm text-muted-foreground">{insight.description}</p>
+              <p className="text-xs leading-relaxed text-ink-muted">
+                {insight.description}
+              </p>
               {insight.action && (
-                <Button variant="link" size="sm" className="h-auto p-0 mt-1">
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="mt-1 h-auto p-0 text-xs font-semibold text-brand"
+                >
                   {insight.action}
                 </Button>
               )}
@@ -119,60 +123,74 @@ export function AIInsightPanel({
 
   if (!collapsible) {
     return (
-      <Card className={cn("", className)}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <div
+        className={cn(
+          "rounded-[20px] border border-brand/35 bg-surface p-6",
+          className
+        )}
+      >
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-purple-500" />
+            <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
+              <Sparkles className="size-4 text-brand" />
               {title}
-            </CardTitle>
-            <CardDescription>AI-powered analysis and recommendations</CardDescription>
+            </h3>
+            <p className="text-xs text-ink-muted">
+              AI-powered platform analysis and recommendations
+            </p>
           </div>
           {onRefresh && (
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={handleRefresh}
               disabled={isRefreshing || loading}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-soft text-ink-muted transition-colors hover:border-brand/50 hover:text-brand disabled:opacity-50"
             >
-              <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
-            </Button>
+              <RefreshCw
+                className={cn("size-4", isRefreshing && "animate-spin")}
+              />
+            </button>
           )}
-        </CardHeader>
-        <CardContent>{content}</CardContent>
-      </Card>
+        </div>
+        {body}
+      </div>
     );
   }
 
   return (
-    <Card className={cn("", className)}>
+    <div
+      className={cn(
+        "rounded-[20px] border border-brand/35 bg-surface p-6",
+        className
+      )}
+    >
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CollapsibleTrigger className="flex items-center gap-2 hover:opacity-80">
-            <Sparkles className="h-5 w-5 text-purple-500" />
-            <CardTitle>{title}</CardTitle>
+        <div className="flex items-center justify-between gap-3">
+          <CollapsibleTrigger className="flex cursor-pointer items-center gap-2 text-base font-semibold text-ink hover:text-brand">
+            <Sparkles className="size-4 text-brand" />
+            <span>{title}</span>
             {isOpen ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="size-4 text-ink-muted" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="size-4 text-ink-muted" />
             )}
           </CollapsibleTrigger>
           {onRefresh && (
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={handleRefresh}
               disabled={isRefreshing || loading}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-soft text-ink-muted transition-colors hover:border-brand/50 hover:text-brand disabled:opacity-50"
             >
-              <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
-            </Button>
+              <RefreshCw
+                className={cn("size-4", isRefreshing && "animate-spin")}
+              />
+            </button>
           )}
-        </CardHeader>
-        <CollapsibleContent>
-          <CardContent>{content}</CardContent>
-        </CollapsibleContent>
+        </div>
+        <CollapsibleContent>{body}</CollapsibleContent>
       </Collapsible>
-    </Card>
+    </div>
   );
 }
 

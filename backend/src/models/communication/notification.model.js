@@ -85,6 +85,9 @@ notificationSchema.virtual("id").get(function () {
   return this._id;
 });
 
+// ESR compound index for unread count + chronological feed
+notificationSchema.index({ user_id: 1, is_read: 1, createdAt: -1 });
+
 const Notification =
   mongoose.models.Notification ||
   mongoose.model("Notification", notificationSchema);

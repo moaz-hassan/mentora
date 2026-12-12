@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Users, DollarSign, BookOpen, Star } from "lucide-react";
-import { StatsCard } from "@/components/instructor/overview";
+import { Users, DollarSign, BookOpen, Star } from "lucide-react";
+import {
+  StatsCard,
+  OverviewHeader,
+  AlertsSection,
+  RecentCoursesSection,
+  QuickActionsSection,
+} from "@/components/instructor/overview";
 import { useInstructorOverview } from "@/hooks/course";
 import EnrollmentChart from "@/components/charts/EnrollmentChart";
 import RevenueChart from "@/components/charts/RevenueChart";
-import { OverviewHeader, AlertsSection, RecentCoursesSection, QuickActionsSection } from "@/components/instructor/overview";
 
 export default function InstructorOverviewPage() {
   const {
@@ -40,7 +45,7 @@ export default function InstructorOverviewPage() {
       name: "Total Earnings",
       value: formatCurrency(stats.totalEarnings),
       icon: DollarSign,
-      change: "All time earnings",
+      change: "All-time net",
       changeType: "positive",
       href: "/dashboard/instructor/earnings",
     },
@@ -54,9 +59,9 @@ export default function InstructorOverviewPage() {
     },
     {
       name: "Average Rating",
-      value: stats.averageRating > 0 ? stats.averageRating.toFixed(1) : "N/A",
+      value: stats.averageRating > 0 ? `${stats.averageRating.toFixed(1)} ★` : "N/A",
       icon: Star,
-      change: "Across all courses",
+      change: "Student ratings",
       changeType: "positive",
       href: "/dashboard/instructor/analytics",
     },
@@ -64,8 +69,8 @@ export default function InstructorOverviewPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="flex h-64 items-center justify-center">
+        <div className="size-10 animate-spin rounded-full border-2 border-border border-t-brand" />
       </div>
     );
   }
@@ -73,11 +78,11 @@ export default function InstructorOverviewPage() {
   if (error) {
     return (
       <div className="p-6">
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-6 text-center">
-          <p className="text-red-800 dark:text-red-400 font-medium mb-4">{error}</p>
+        <div className="rounded-[20px] border border-brand-danger/30 bg-brand-danger/10 p-6 text-center">
+          <p className="mb-4 font-medium text-brand-danger">{error}</p>
           <button
             onClick={refetch}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+            className="rounded-[12px] bg-brand px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover dark:text-[#092D2C]"
           >
             Retry
           </button>
@@ -87,29 +92,29 @@ export default function InstructorOverviewPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6 p-6 lg:p-8">
       <OverviewHeader />
 
-      {}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <AlertsSection stats={stats} />
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {statCards.map((stat) => (
           <StatsCard key={stat.name} {...stat} />
         ))}
       </div>
 
-      <AlertsSection stats={stats} />
-
-      {}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-200 dark:border-neutral-800 p-6">
-          <div className="flex items-center justify-between mb-4">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-[20px] border border-border bg-surface p-6">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Enrollment Trend</h2>
-              <p className="text-sm text-gray-600 dark:text-neutral-400">Last 30 days</p>
+              <h2 className="text-base font-semibold text-ink">
+                Enrollment Trend
+              </h2>
+              <p className="text-xs text-ink-muted">Last 30 days</p>
             </div>
             <Link
               href="/dashboard/instructor/analytics"
-              className="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium"
+              className="text-xs font-semibold text-brand hover:underline"
             >
               View Details →
             </Link>
@@ -117,15 +122,15 @@ export default function InstructorOverviewPage() {
           <EnrollmentChart data={enrollmentData} />
         </div>
 
-        <div className="bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-200 dark:border-neutral-800 p-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="rounded-[20px] border border-border bg-surface p-6">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue Trend</h2>
-              <p className="text-sm text-gray-600 dark:text-neutral-400">Last 6 months</p>
+              <h2 className="text-base font-semibold text-ink">Revenue Trend</h2>
+              <p className="text-xs text-ink-muted">Last 6 months</p>
             </div>
             <Link
               href="/dashboard/instructor/earnings"
-              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
+              className="text-xs font-semibold text-brand hover:underline"
             >
               View Details →
             </Link>

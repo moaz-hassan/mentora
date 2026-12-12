@@ -1,4 +1,18 @@
 import { sendMail } from "../../config/mailer.js";
+import { addEmailJob } from "../../config/queue.js";
+
+/**
+ * DP-13: auth emails are dispatched through the Bull queue (retry/backoff);
+ * the request path never blocks on SMTP and never fails because SMTP is down.
+ * Enqueue failures are logged, not thrown.
+ */
+const enqueueAuthEmail = async (to, subject, html) => {
+  try {
+    await addEmailJob({ to, subject, html });
+  } catch (error) {
+    console.error("Failed to enqueue auth email:", error.message);
+  }
+};
 
 const verificationEmailTemplate = `<!DOCTYPE html>
 <html lang="en">
@@ -109,8 +123,11 @@ const resetPasswordTemplate = `<!DOCTYPE html>
                 Reset Password
               </a>
               
-              <!-- Security Notice -->
-              <p style="color: #64748b; font-size: 13px; margin: 24px 0 0 0; text-align: center;">
+              <!-- Expiry & Security Notice -->
+              <p style="color: #64748b; font-size: 13px; margin: 20px 0 0 0; text-align: center;">
+                This reset link expires in 30 minutes.
+              </p>
+              <p style="color: #64748b; font-size: 13px; margin: 12px 0 0 0; text-align: center;">
                 If you didn't ask to reset your password, you can safely ignore this email. Your account is secure.
               </p>
             </td>
@@ -133,12 +150,7 @@ const resetPasswordTemplate = `<!DOCTYPE html>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 400px; padding: 16px 30px;">
           <tr>
             <td align="center">
-              <p style="color: #475569; font-size: 12px; margin: 0 0 4px 0;">&copy; 2024 Mentora</p>
-              <p style="color: #475569; font-size: 11px; margin: 0;">
-                <a href="#" style="color: #64748b; text-decoration: none;">Privacy Policy</a>
-                &nbsp;&middot;&nbsp;
-                <a href="#" style="color: #64748b; text-decoration: none;">Unsubscribe</a>
-              </p>
+              <p style="color: #475569; font-size: 12px; margin: 0 0 4px 0;">&copy; 2026 Mentora</p>
             </td>
           </tr>
         </table>
@@ -149,15 +161,17 @@ const resetPasswordTemplate = `<!DOCTYPE html>
 </html>`;
 
 export const sendVerificationEmail = async (email, token) => {
-  const verificationLink = `${process.env.CLIENT_URL}/verify-email?email=${email}&token=${token}`;
+  const baseUrl = process.env.CLIENT_URL || "http://localhost:3000";
+  const verificationLink = `${baseUrl}/verify-email?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
   const html = verificationEmailTemplate.replace(/\{\{verificationLink\}\}/g, verificationLink);
-  await sendMail(email, "Please verify your email address", html);
+  await enqueueAuthEmail(email, "Please verify your email address", html);
 };
 
 export const sendPasswordResetEmail = async (email, token) => {
-  const resetLink = `${process.env.CLIENT_URL}/reset-password?email=${email}&token=${token}`;
+  const baseUrl = process.env.CLIENT_URL || "http://localhost:3000";
+  const resetLink = `${baseUrl}/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
   const html = resetPasswordTemplate.replace(/\{\{resetLink\}\}/g, resetLink);
-  await sendMail(email, "Reset your password", html);
+  await enqueueAuthEmail(email, "Reset your password", html);
 };
 
 const giftCourseEmailTemplate = `<!DOCTYPE html>
@@ -525,7 +539,7 @@ export const sendCourseRejectedEmail = async ({
     .replace(/\{\{rejectionReason\}\}/g, rejectionReason)
     .replace(/\{\{editCourseLink\}\}/g, editCourseLink);
   
-  await sendMail(instructorEmail, `📝 Revision requested for "${courseTitle}"`, html);
+  await enqueueAuthEmail(instructorEmail, `📝 Revision requested for "${courseTitle}"`, html);
 };
 
 export const sendEnrollmentConfirmationEmail = async ({
@@ -543,5 +557,5 @@ export const sendEnrollmentConfirmationEmail = async ({
     .replace(/\{\{instructorName\}\}/g, instructorName)
     .replace(/\{\{courseLink\}\}/g, courseLink);
   
-  await sendMail(studentEmail, `🎓 Welcome to "${courseTitle}"!`, html);
+  await enqueueAuthEmail(studentEmail, `🎓 Welcome to "${courseTitle}"!`, html);
 };

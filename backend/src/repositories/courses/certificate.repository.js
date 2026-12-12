@@ -18,7 +18,7 @@ class CertificateRepository {
   }
 
   async updateById(id, updateData) {
-    return await Certificate.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true }).exec();
+    return await Certificate.findByIdAndUpdate(id, { $set: updateData }, { returnDocument: "after", runValidators: true }).exec();
   }
 
   async deleteById(id) {

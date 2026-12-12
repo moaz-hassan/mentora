@@ -1,71 +1,101 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io } from "socket.io-client";
+import Cookies from "js-cookie";
 import { getApiBaseUrl } from "@/lib/utils/apiHelpers";
 import useAuthStore from "@/store/authStore";
 
 const SOCKET_URL = getApiBaseUrl();
 
 export const useSocket = () => {
-  const socket = useRef(null);
+  const socketRef = useRef(null);
+  const [socketInstance, setSocketInstance] = useState(null);
   const { user, isAuthenticated } = useAuthStore();
+  const userId = user?.id || null;
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !user) return;
+    if (!isAuthenticated || !userId) return;
 
-    socket.current = io(SOCKET_URL, {
+    const token =
+      Cookies.get("authToken") ||
+      (typeof window !== "undefined"
+        ? localStorage.getItem("authToken") || localStorage.getItem("token")
+        : null);
+
+    if (!token) return;
+
+    const client = io(SOCKET_URL, {
       transports: ["websocket"],
+      auth: { token },
       reconnection: true,
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
     });
 
-    socket.current.on("connect", () => {
+    socketRef.current = client;
+    setSocketInstance(client);
+
+    client.on("connect", () => {
       setIsConnected(true);
-      socket.current.emit("authenticate", { userId: user.id });
+      client.emit("authenticate");
     });
 
-    socket.current.on("disconnect", () => {
+    client.on("disconnect", () => {
       setIsConnected(false);
     });
 
-    socket.current.on("error", (error) => {
+    client.on("connect_error", (error) => {
+      console.error("Socket connection error:", error.message);
+      setIsConnected(false);
+    });
+
+    client.on("error", (error) => {
       console.error("Socket error:", error);
     });
 
     return () => {
-      if (socket.current) {
-        socket.current.disconnect();
-      }
+      client.removeAllListeners();
+      client.disconnect();
+      socketRef.current = null;
+      setSocketInstance(null);
+      setIsConnected(false);
     };
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, userId]);
 
-  const joinRoom = useCallback((roomId) => {
-    if (socket.current && isConnected) {
-      socket.current.emit("join_room", { roomId, userId: user?.id });
-    }
-  }, [isConnected, user]);
+  const joinRoom = useCallback(
+    (roomId) => {
+      if (socketRef.current && isConnected) {
+        socketRef.current.emit("join_room", { roomId });
+      }
+    },
+    [isConnected]
+  );
 
-  const leaveRoom = useCallback((roomId) => {
-    if (socket.current && isConnected) {
-      socket.current.emit("leave_room", { roomId, userId: user?.id });
-    }
-  }, [isConnected, user]);
+  const leaveRoom = useCallback(
+    (roomId) => {
+      if (socketRef.current && isConnected) {
+        socketRef.current.emit("leave_room", { roomId });
+      }
+    },
+    [isConnected]
+  );
 
-  const sendMessage = useCallback((roomId, message, type = "text", fileUrl = null) => {
-    if (socket.current && isConnected) {
-      socket.current.emit("send_message", {
-        roomId,
-        userId: user?.id,
-        message,
-        messageType: type,
-        fileUrl,
-      });
-    }
-  }, [isConnected, user]);
+  const sendMessage = useCallback(
+    (roomId, message, type = "text", fileUrl = null) => {
+      if (socketRef.current && isConnected) {
+        socketRef.current.emit("send_message", {
+          roomId,
+          message,
+          messageType: type,
+          fileUrl,
+        });
+      }
+    },
+    [isConnected]
+  );
 
   return {
-    socket: socket.current,
+    socket: socketInstance,
     isConnected,
     joinRoom,
     leaveRoom,

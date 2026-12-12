@@ -1,58 +1,46 @@
+import { body, param, query } from "express-validator";
 
+/**
+ * Admin user-management validators (DP-11).
+ * Writes are whitelisted at the service layer too (AUTH-26 defense in depth):
+ * only canonical profile fields + role can ever be updated.
+ */
 
-import { body, param } from "express-validator";
-
-export const createUserValidator = [
-  body("full_name")
-    .trim()
-    .notEmpty()
-    .withMessage("Full name is required")
-    .isLength({ min: 2, max: 255 })
-    .withMessage("Full name must be between 2 and 255 characters"),
-  
-  body("email")
-    .trim()
-    .notEmpty()
-    .withMessage("Email is required")
-    .isEmail()
-    .withMessage("Please provide a valid email")
-    .normalizeEmail(),
-  
-  body("password")
-    .notEmpty()
-    .withMessage("Password is required")
-    .isLength({ min: 6 })
-    .withMessage("Password must be at least 6 characters long"),
-  
-  body("role")
+export const listUsersValidator = [
+  query("page")
     .optional()
-    .isIn(["student", "instructor", "admin"])
-    .withMessage("Role must be student, instructor, or admin"),
+    .isInt({ min: 1 })
+    .withMessage("page must be a positive integer")
+    .toInt(),
+
+  query("limit")
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage("limit must be between 1 and 100")
+    .toInt(),
+
+  query("search")
+    .optional()
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage("search must not exceed 100 characters"),
 ];
 
 export const updateUserValidator = [
-  param("id")
-    .notEmpty()
-    .withMessage("User ID is required"),
-  
-  body("full_name")
+  param("id").notEmpty().withMessage("User ID is required"),
+
+  body("first_name")
     .optional()
     .trim()
     .isLength({ min: 2, max: 255 })
-    .withMessage("Full name must be between 2 and 255 characters"),
-  
-  body("email")
+    .withMessage("First name must be between 2 and 255 characters"),
+
+  body("last_name")
     .optional()
     .trim()
-    .isEmail()
-    .withMessage("Please provide a valid email")
-    .normalizeEmail(),
-  
-  body("password")
-    .optional()
-    .isLength({ min: 6 })
-    .withMessage("Password must be at least 6 characters long"),
-  
+    .isLength({ min: 2, max: 255 })
+    .withMessage("Last name must be between 2 and 255 characters"),
+
   body("role")
     .optional()
     .isIn(["student", "instructor", "admin"])
@@ -60,21 +48,5 @@ export const updateUserValidator = [
 ];
 
 export const userIdValidator = [
-  param("id")
-    .notEmpty()
-    .withMessage("User ID is required"),
-];
-
-export const updateUserProfileValidator = [
-  body("first_name")
-    .optional()
-    .trim()
-    .isLength({ min: 2, max: 255 })
-    .withMessage("First name must be between 2 and 255 characters"),
-  
-  body("last_name")
-    .optional()
-    .trim()
-    .isLength({ min: 2, max: 255 })
-    .withMessage("Last name must be between 2 and 255 characters"),
+  param("id").notEmpty().withMessage("User ID is required"),
 ];

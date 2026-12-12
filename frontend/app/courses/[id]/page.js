@@ -117,55 +117,65 @@ export default function CoursePreviewPage() {
   const activeDiscount = getActiveDiscount(course);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-950 relative pb-20 lg:pb-0">
-      <div className="lg:hidden bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
-        <div className="px-4 py-6">
+    <div className="relative min-h-screen bg-canvas pb-20 text-ink lg:pb-16">
+      {/* Mobile Deep-Teal Editorial Hero */}
+      <div className="bg-gradient-to-br from-[#092D2C] via-[#0B494E] to-[#087F79] lg:hidden">
+        <div className="px-4 py-8">
           <CourseHeader course={course} />
         </div>
       </div>
 
-      <div className="hidden lg:block absolute top-0 left-0 w-full h-[550px] bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 z-0" />
+      {/* Desktop Deep-Teal Editorial Hero Band */}
+      <div className="absolute left-0 top-0 z-0 hidden h-[440px] w-full bg-gradient-to-br from-[#092D2C] via-[#0B494E] to-[#087F79] lg:block" />
 
-      <div className="relative z-10 max-w-7xl mx-auto lg:px-8 lg:py-8">
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
-          <div className="flex-1 min-w-0 w-full">
+      <div className="relative z-10 mx-auto max-w-7xl lg:px-8 lg:py-10">
+        <div className="flex flex-col items-start gap-8 lg:flex-row">
+          <div className="w-full min-w-0 flex-1">
             <div className="hidden lg:block">
               <CourseHeader course={course} />
             </div>
-            <div className="lg:hidden px-4 -mt-4 mb-8">
-              <div 
+
+            {/* Mobile Preview Poster */}
+            <div className="-mt-4 mb-8 px-4 lg:hidden">
+              <div
                 onClick={handleIntroClick}
-                className="relative aspect-video rounded-xl overflow-hidden shadow-xl border-4 border-white bg-gray-900 cursor-pointer group"
+                className="group relative aspect-video cursor-pointer overflow-hidden rounded-[20px] border-2 border-white/80 bg-[#092D2C] shadow-xl"
               >
                 <img
                   src={course.thumbnail_url || "https://via.placeholder.com/400x225"}
                   alt={course.title}
-                  className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                  className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
                 />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-14 h-14 bg-white/90 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                    <Play className="w-6 h-6 text-gray-900 fill-current ml-1" />
+                  <div className="flex size-14 items-center justify-center rounded-full bg-white/95 shadow-lg transition-transform group-hover:scale-110">
+                    <Play className="ml-1 size-6 fill-current text-[#087F79]" />
                   </div>
                 </div>
                 <div className="absolute bottom-3 w-full text-center">
-                  <span className="text-white text-xs font-bold drop-shadow-md bg-black/30 px-3 py-1 rounded-full backdrop-blur-sm">
+                  <span className="rounded-full bg-[#092D2C]/70 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
                     Preview Course
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-6 lg:space-y-8 px-4 lg:px-0">
-              <CourseCurriculum
-                course={course}
-                openPreviewModal={openPreviewModal}
-                totalLessons={totalLessons}
-                totalDuration={totalDuration}
-              />
+            <div className="space-y-7 px-4 lg:mt-6 lg:px-0">
+              <div className="rounded-[20px] border border-border bg-surface p-5 sm:p-7">
+                <CourseCurriculum
+                  course={course}
+                  openPreviewModal={openPreviewModal}
+                  totalLessons={totalLessons}
+                  totalDuration={totalDuration}
+                />
+              </div>
 
-              <InstructorSection course={course} />
+              <div className="rounded-[20px] border border-border bg-surface p-5 sm:p-7">
+                <InstructorSection course={course} />
+              </div>
 
-              <CourseReviews course={course} isEnrolled={isEnrolled} />
+              <div className="rounded-[20px] border border-border bg-surface p-5 sm:p-7">
+                <CourseReviews course={course} isEnrolled={isEnrolled} />
+              </div>
             </div>
           </div>
 

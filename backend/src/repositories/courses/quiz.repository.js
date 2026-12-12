@@ -15,7 +15,7 @@ class QuizRepository {
   }
 
   async updateById(id, updateData) {
-    return await Quiz.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true }).exec();
+    return await Quiz.findByIdAndUpdate(id, { $set: updateData }, { returnDocument: "after", runValidators: true }).exec();
   }
 
   async deleteById(id) {

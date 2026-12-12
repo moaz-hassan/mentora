@@ -3,8 +3,10 @@
 
 // Auth Repositories
 import userRepository from "./auth/user.repository.js";
-import profileRepository from "./auth/profile.repository.js";
 import tokenRepository from "./auth/token.repository.js";
+
+// User Repositories
+import instructorApplicationRepository from "./users/instructorApplication.repository.js";
 
 // Course Repositories
 import courseRepository from "./courses/course.repository.js";
@@ -31,6 +33,7 @@ import chatRoomRepository, {
   chatParticipantRepository,
 } from "./communication/chat.repository.js";
 import notificationRepository from "./communication/notification.repository.js";
+import notificationLogRepository from "./communication/notificationLog.repository.js";
 
 // Admin Repositories
 import auditLogRepository from "./admin/auditLog.repository.js";
@@ -47,8 +50,9 @@ import reportRepository from "./reports/report.repository.js";
 export {
   // Auth
   userRepository,
-  profileRepository,
   tokenRepository,
+  // Users
+  instructorApplicationRepository,
   // Courses
   courseRepository,
   chapterRepository,
@@ -71,6 +75,7 @@ export {
   chatMessageRepository,
   chatParticipantRepository,
   notificationRepository,
+  notificationLogRepository,
   // Admin
   auditLogRepository,
   enrollmentLogRepository,
@@ -86,8 +91,10 @@ export {
 export default {
   auth: {
     user: userRepository,
-    profile: profileRepository,
     token: tokenRepository,
+  },
+  users: {
+    instructorApplication: instructorApplicationRepository,
   },
   courses: {
     course: courseRepository,
@@ -114,6 +121,7 @@ export default {
     chatMessage: chatMessageRepository,
     chatParticipant: chatParticipantRepository,
     notification: notificationRepository,
+    notificationLog: notificationLogRepository,
   },
   admin: {
     auditLog: auditLogRepository,

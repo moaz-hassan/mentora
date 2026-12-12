@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import sanitizeHtml from 'sanitize-html';
 
 
@@ -108,3 +109,18 @@ export const validateHtmlContent = (htmlContent) => {
     errors
   };
 };
+
+/** Alias for general rich-text sanitization across courses, chat, reviews, reports. */
+export const sanitizeHTML = sanitizeLessonContent;
+
+/** Strip all HTML tags to produce clean plain text (ideal for search & future RAG indexing). */
+export const stripHTML = (htmlContent) => {
+  if (!htmlContent || typeof htmlContent !== 'string') return '';
+  return sanitizeHtml(htmlContent, { allowedTags: [], allowedAttributes: {} })
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+/** Deterministic SHA-256 hash of normalized text for incremental RAG re-indexing. */
+export const computeContentHash = (text) =>
+  crypto.createHash('sha256').update(String(text || '')).digest('hex');

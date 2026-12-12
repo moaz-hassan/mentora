@@ -179,11 +179,6 @@ export function AppSidebar({ user, ...props }) {
           icon: IconTicket,
         },
         {
-          name: "Marketing",
-          url: "/dashboard/admin/marketing",
-          icon: IconSpeakerphone,
-        },
-        {
           name: "Notifications",
           url: "/dashboard/admin/notifications",
           icon: IconBell,
@@ -219,16 +214,27 @@ export function AppSidebar({ user, ...props }) {
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="border-b border-border px-3 py-3.5">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              className="data-[slot=sidebar-menu-button]:p-1.5"
+              className="h-auto p-1 hover:bg-transparent"
             >
-              <Link href="/">
-                <IconInnerShadowTop className="size-5" />
-                <span className="text-base font-semibold">Mentora</span>
+              <Link href="/" className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 items-center justify-center rounded-[9px] bg-brand text-xs font-bold text-white dark:text-[#092D2C]">
+                    m⌁
+                  </span>
+                  <span className="text-base font-bold tracking-tight text-ink">
+                    Mentora
+                  </span>
+                </div>
+                {user?.role && (
+                  <span className="rounded-full bg-brand-tint px-2.5 py-0.5 text-[11px] font-semibold capitalize text-brand">
+                    {user.role}
+                  </span>
+                )}
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -2,21 +2,48 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { 
-  GraduationCap, 
-  BookOpen, 
-  Users, 
-  DollarSign, 
-  Award, 
+import {
+  GraduationCap,
+  BookOpen,
+  Users,
+  DollarSign,
+  Award,
   ArrowRight,
   Loader2,
   CheckCircle2,
-  Sparkles
+  Sparkles,
+  Info,
 } from "lucide-react";
 import { becomeInstructor } from "@/lib/apiCalls/users/becomeInstructor.apiCall";
 import { toast } from "sonner";
 import Cookies from "js-cookie";
+
+const BENEFITS = [
+  {
+    icon: BookOpen,
+    title: "Studio Curriculum Builder",
+    description:
+      "Author chapters, upload 1080p HLS lessons, attach Supabase labs, and build graded quizzes in one workspace.",
+  },
+  {
+    icon: Users,
+    title: "Real-Time Student Community",
+    description:
+      "Engage learners inside dedicated Socket.io course rooms and answer questions as they progress.",
+  },
+  {
+    icon: DollarSign,
+    title: "80% Net Stripe Payouts",
+    description:
+      "Monetize your engineering & design expertise with transparent revenue splits and scheduled Stripe payouts.",
+  },
+  {
+    icon: Award,
+    title: "Verified Impact & Analytics",
+    description:
+      "Track completion funnels, lesson drop-offs, quiz mastery, and verified student certificates.",
+  },
+];
 
 export default function BecomeInstructorPage() {
   const router = useRouter();
@@ -27,20 +54,18 @@ export default function BecomeInstructorPage() {
     setLoading(true);
     try {
       const response = await becomeInstructor();
-      
+
       if (response.success) {
         setSuccess(true);
         toast.success(response.message);
-        
-        
+
         const userData = JSON.parse(Cookies.get("user") || "{}");
         userData.role = "instructor";
         Cookies.set("user", JSON.stringify(userData));
-        
-        
+
         setTimeout(() => {
-          router.push("/instructor/dashboard");
-        }, 2000);
+          router.push("/dashboard/instructor");
+        }, 1800);
       } else {
         toast.error(response.message || "Failed to become instructor");
       }
@@ -52,172 +77,148 @@ export default function BecomeInstructorPage() {
     }
   };
 
-  const benefits = [
-    {
-      icon: BookOpen,
-      title: "Create Courses",
-      description: "Design and publish your own courses to share your expertise with learners worldwide."
-    },
-    {
-      icon: Users,
-      title: "Build Your Audience",
-      description: "Connect with students who are eager to learn from your unique knowledge and experience."
-    },
-    {
-      icon: DollarSign,
-      title: "Earn Revenue",
-      description: "Monetize your expertise by selling courses and building a sustainable income stream."
-    },
-    {
-      icon: Award,
-      title: "Establish Authority",
-      description: "Build your personal brand and become a recognized expert in your field."
-    }
-  ];
-
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 flex items-center justify-center p-4">
-        <div className="text-center space-y-6 max-w-md">
-          <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-10 h-10 text-green-600 dark:text-green-400" />
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4 text-ink">
+        <div className="max-w-md rounded-[24px] border border-border bg-surface p-10 text-center shadow-[0_12px_32px_rgba(20,45,48,0.08)]">
+          <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-brand-tint text-brand">
+            <CheckCircle2 className="size-8" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Welcome, Instructor! 🎉
+          <h1 className="mb-2 text-2xl font-semibold text-ink">
+            Welcome to Instructor Studio!
           </h1>
-          <p className="text-muted-foreground">
-            Your account has been upgraded. Redirecting you to your instructor dashboard...
+          <p className="mb-6 text-sm leading-relaxed text-ink-muted">
+            Your account has been upgraded to Instructor. Redirecting you to
+            your Creator Workspace...
           </p>
-          <div className="flex justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          </div>
+          <Loader2 className="mx-auto size-6 animate-spin text-brand" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
-      {}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
-        
-        <div className="relative max-w-6xl mx-auto px-4 pt-20 pb-16">
-          <div className="text-center space-y-6">
-            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium">
-              <Sparkles className="w-4 h-4" />
-              Start Your Teaching Journey
+    <div className="flex flex-col bg-canvas text-ink">
+
+      <main className="flex-1">
+        {/* Deep-Teal Editorial Hero */}
+        <section className="bg-gradient-to-br from-[#092D2C] via-[#0B494E] to-[#087F79] text-white">
+          <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-24">
+            <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-[#66D9C6]/35 bg-[#66D9C6]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#66D9C6]">
+              <Sparkles className="size-3.5" />
+              Teach on Mentora
             </div>
-            
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight">
-              Share Your Knowledge,
-              <br />
-              <span className="bg-gradient-to-r from-primary via-purple-500 to-pink-500 bg-clip-text text-transparent">
-                Inspire Learners
-              </span>
+
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
+              Share your craft. Inspire thousands of builders.
             </h1>
-            
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Join our community of instructors and transform lives through education. 
-              Create courses, build your audience, and make an impact.
+
+            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[#E0F3EE]">
+              Join Mentora&apos;s community of senior engineers, architects, and
+              designers. Publish structured tracks with HLS streaming, live
+              rooms, and transparent Stripe payouts.
             </p>
 
-            <div className="pt-6">
-              <Button
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
                 onClick={handleBecomeInstructor}
                 disabled={loading}
-                size="lg"
-                className="h-14 px-8 text-lg font-semibold bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 shadow-lg shadow-primary/25"
+                className="inline-flex h-13 cursor-pointer items-center gap-2.5 rounded-[12px] bg-white px-7 text-base font-semibold text-[#087F79] shadow-lg transition-colors hover:bg-[#E0F3EE] disabled:opacity-60"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Processing...
+                    <Loader2 className="size-5 animate-spin" />
+                    Activating Instructor Studio...
                   </>
                 ) : (
                   <>
-                    <GraduationCap className="w-5 h-5 mr-2" />
+                    <GraduationCap className="size-5" />
                     Become an Instructor
-                    <ArrowRight className="w-5 h-5 ml-2" />
+                    <ArrowRight className="size-4" />
                   </>
                 )}
-              </Button>
+              </button>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {}
-      <div className="max-w-6xl mx-auto px-4 py-20">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-foreground mb-4">
-            Why Become an Instructor?
-          </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Unlock new opportunities and make a difference in people&apos;s lives
-          </p>
-        </div>
+        {/* Benefits Grid */}
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="mb-12 text-center">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+              CREATOR TOOLS & BENEFITS
+            </p>
+            <h2 className="text-3xl font-semibold tracking-tight text-ink">
+              Everything you need to teach at enterprise quality
+            </h2>
+          </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {benefits.map((benefit, index) => (
-            <div
-              key={index}
-              className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300"
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {BENEFITS.map((benefit) => {
+              const Icon = benefit.icon;
+              return (
+                <div
+                  key={benefit.title}
+                  className="rounded-[20px] border border-border bg-surface p-6 transition-all hover:border-brand/50 hover:shadow-[0_10px_28px_rgba(20,45,48,0.07)]"
+                >
+                  <div className="mb-4 flex size-11 items-center justify-center rounded-[12px] bg-brand-tint text-brand">
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="mb-2 text-base font-semibold text-ink">
+                    {benefit.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    {benefit.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Bottom CTA & Eligibility Note */}
+        <section className="mx-auto max-w-5xl space-y-6 px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="rounded-[28px] bg-gradient-to-r from-[#0B494E] to-[#087F79] p-8 text-center text-white sm:p-12">
+            <h2 className="mb-3 text-2xl font-semibold sm:text-3xl">
+              Ready to launch your first course?
+            </h2>
+            <p className="mx-auto mb-7 max-w-xl text-sm leading-relaxed text-[#E0F3EE] sm:text-base">
+              Upgrade your account in one click and unlock the full Mentora
+              Instructor Studio immediately.
+            </p>
+            <button
+              type="button"
+              onClick={handleBecomeInstructor}
+              disabled={loading}
+              className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-[12px] bg-white px-7 text-sm font-semibold text-[#087F79] transition-colors hover:bg-[#E0F3EE] disabled:opacity-60"
             >
-              <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                <benefit.icon className="w-6 h-6 text-primary" />
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">
-                {benefit.title}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {benefit.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
+              {loading ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  Get Started Now
+                  <ArrowRight className="size-4" />
+                </>
+              )}
+            </button>
+          </div>
 
-      {}
-      <div className="max-w-4xl mx-auto px-4 pb-20">
-        <div className="bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10 rounded-3xl p-8 md:p-12 text-center border border-primary/20">
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
-            Ready to Start Teaching?
-          </h2>
-          <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
-            Take the first step towards becoming an instructor. It only takes a moment to upgrade your account.
-          </p>
-          <Button
-            onClick={handleBecomeInstructor}
-            disabled={loading}
-            size="lg"
-            className="h-12 px-8 font-semibold"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              <>
-                Get Started Now
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+          <div className="flex items-start gap-3 rounded-[16px] border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-ink">
+            <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
+            <p className="text-xs leading-relaxed text-ink-muted">
+              <strong className="font-semibold text-ink">Note:</strong> Only
+              student accounts without active course enrollments can switch
+              directly to an instructor account. Complete or unenroll from
+              active courses first if needed.
+            </p>
+          </div>
+        </section>
+      </main>
 
-      {}
-      <div className="max-w-2xl mx-auto px-4 pb-16">
-        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-center">
-          <p className="text-sm text-amber-800 dark:text-amber-200">
-            <strong>Note:</strong> Only students who are not enrolled in any courses can become instructors. 
-            If you have active course enrollments, you&apos;ll need to complete or unenroll from them first.
-          </p>
-        </div>
-      </div>
     </div>
   );
 }

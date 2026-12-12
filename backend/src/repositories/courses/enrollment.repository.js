@@ -9,8 +9,10 @@ class EnrollmentRepository {
     return await Enrollment.findOne(filter).exec();
   }
 
-  async findByStudentAndCourse(studentId, courseId) {
-    return await Enrollment.findOne({ student_id: studentId, course_id: courseId }).exec();
+  async findByStudentAndCourse(studentId, courseId, { session } = {}) {
+    return await Enrollment.findOne({ student_id: studentId, course_id: courseId })
+      .session(session || null)
+      .exec();
   }
 
   async findByStudentId(studentId, options = {}) {
@@ -18,36 +20,48 @@ class EnrollmentRepository {
     return await Enrollment.find({ student_id: studentId })
       .sort(sort)
       .skip(skip)
-      .limit(limit)
+      .limit(Math.min(limit, 100))
       .exec();
   }
 
-  async findByCourseId(courseId) {
-    return await Enrollment.find({ course_id: courseId }).exec();
+  async findByCourseId(courseId, { limit = 500 } = {}) {
+    return await Enrollment.find({ course_id: courseId }).limit(limit).exec();
   }
 
-  async create(data) {
+  async create(data, { session } = {}) {
+    if (session) {
+      const [created] = await Enrollment.create([data], { session });
+      return created;
+    }
     return await Enrollment.create(data);
   }
 
-  async updateById(id, updateData) {
-    return await Enrollment.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true }).exec();
-  }
-
-  async updateProgressById(id, progress) {
-    return await Enrollment.findByIdAndUpdate(id, { $set: { progress } }, { new: true }).exec();
-  }
-
-  async updateProgress(studentId, courseId, progress) {
-    return await Enrollment.findOneAndUpdate(
-      { student_id: studentId, course_id: courseId },
-      { $set: { progress } },
-      { new: true }
+  async updateById(id, updateData, { session } = {}) {
+    return await Enrollment.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { returnDocument: "after", runValidators: true, session }
     ).exec();
   }
 
-  async deleteById(id) {
-    return await Enrollment.findByIdAndDelete(id).exec();
+  async updateProgressById(id, progress, { session } = {}) {
+    return await Enrollment.findByIdAndUpdate(
+      id,
+      { $set: { progress } },
+      { returnDocument: "after", runValidators: true, session }
+    ).exec();
+  }
+
+  async updateProgress(studentId, courseId, progress, { session } = {}) {
+    return await Enrollment.findOneAndUpdate(
+      { student_id: studentId, course_id: courseId },
+      { $set: { progress } },
+      { returnDocument: "after", runValidators: true, session }
+    ).exec();
+  }
+
+  async deleteById(id, { session } = {}) {
+    return await Enrollment.findByIdAndDelete(id, { session }).exec();
   }
 
   async count(filter = {}) {
@@ -56,6 +70,10 @@ class EnrollmentRepository {
 
   async countByStudentId(studentId) {
     return await Enrollment.countDocuments({ student_id: studentId }).exec();
+  }
+
+  async aggregate(pipeline) {
+    return await Enrollment.aggregate(pipeline);
   }
 }
 

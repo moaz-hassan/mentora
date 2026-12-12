@@ -2,7 +2,7 @@ import FeaturedCourse from "../../models/admin/featuredCourse.model.js";
 
 class FeaturedCourseRepository {
   async find(filter = {}, options = {}) {
-    const { skip = 0, limit = 50, sort = { display_order: 1 } } = options;
+    const { skip = 0, limit = 50, sort = { priority: 1 } } = options;
     return await FeaturedCourse.find(filter).sort(sort).skip(skip).limit(limit).exec();
   }
 
@@ -18,8 +18,12 @@ class FeaturedCourseRepository {
     return await FeaturedCourse.create(data);
   }
 
-  async updateById(id, updateData) {
-    return await FeaturedCourse.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true }).exec();
+  async updateById(id, updateData, { session } = {}) {
+    return await FeaturedCourse.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { returnDocument: "after", runValidators: true, session }
+    ).exec();
   }
 
   async deleteById(id) {

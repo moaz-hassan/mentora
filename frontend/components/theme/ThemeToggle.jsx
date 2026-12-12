@@ -1,79 +1,57 @@
 "use client";
 
 import * as React from "react";
-import { IconMoon, IconSun, IconDeviceDesktop } from "@tabler/icons-react";
+import { Sun, Moon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
-  
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
-    return (
-      <Button variant="ghost" size="icon" className="h-9 w-9">
-        <IconSun className="h-4 w-4" />
-      </Button>
-    );
-  }
+  const isDark = mounted && resolvedTheme === "dark";
+
+  const handleToggle = () => {
+    setTheme(isDark ? "light" : "dark");
+  };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 transition-all hover:bg-accent"
-        >
-          <IconSun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <IconMoon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-          <span className="sr-only">Toggle theme</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[140px]">
-        <DropdownMenuItem
-          onClick={() => setTheme("light")}
-          className="cursor-pointer"
-        >
-          <IconSun className="mr-2 h-4 w-4" />
-          <span>Light</span>
-          {theme === "light" && (
-            <span className="ml-auto text-xs text-muted-foreground">✓</span>
-          )}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme("dark")}
-          className="cursor-pointer"
-        >
-          <IconMoon className="mr-2 h-4 w-4" />
-          <span>Dark</span>
-          {theme === "dark" && (
-            <span className="ml-auto text-xs text-muted-foreground">✓</span>
-          )}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme("system")}
-          className="cursor-pointer"
-        >
-          <IconDeviceDesktop className="mr-2 h-4 w-4" />
-          <span>System</span>
-          {theme === "system" && (
-            <span className="ml-auto text-xs text-muted-foreground">✓</span>
-          )}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={handleToggle}
+      className="relative inline-flex h-[28px] w-[52px] shrink-0 items-center rounded-full border border-border bg-soft p-[2px] transition-colors duration-200 hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 cursor-pointer"
+    >
+      {/* Background track icons */}
+      <Sun
+        className={`pointer-events-none absolute left-[6px] size-3.5 transition-opacity duration-200 ${
+          isDark ? "text-ink-muted/50 opacity-70" : "opacity-0"
+        }`}
+      />
+      <Moon
+        className={`pointer-events-none absolute right-[6px] size-3.5 transition-opacity duration-200 ${
+          isDark ? "opacity-0" : "text-ink-muted/60 opacity-80"
+        }`}
+      />
+
+      {/* Sliding thumb */}
+      <span
+        className={`flex size-[22px] items-center justify-center rounded-full bg-surface shadow-sm ring-1 ring-ink/5 transition-transform duration-200 ease-out ${
+          isDark ? "translate-x-[24px]" : "translate-x-0"
+        }`}
+      >
+        {isDark ? (
+          <Moon className="size-3 text-brand" />
+        ) : (
+          <Sun className="size-3 text-amber-500" />
+        )}
+      </span>
+    </button>
   );
 }

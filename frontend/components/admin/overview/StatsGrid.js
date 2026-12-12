@@ -1,92 +1,75 @@
-import {
-  Users,
-  BookOpen,
-  FileCheck,
-  AlertCircle,
-} from "lucide-react";
+import { Users, BookOpen, FileCheck, AlertCircle } from "lucide-react";
 
 export function StatsGrid({ stats }) {
   const statCards = [
     {
       name: "Total Users",
-      value: stats.totalUsers.toLocaleString(),
+      value: (stats.totalUsers || 0).toLocaleString(),
       icon: Users,
-      change: "Total registered",
+      change: "Registered accounts",
       changeType: "neutral",
-      color: "blue",
     },
     {
-      name: "Total Courses",
-      value: stats.totalCourses.toLocaleString(),
+      name: "Active Courses",
+      value: (stats.totalCourses || 0).toLocaleString(),
       icon: BookOpen,
-      change: "Available courses",
-      changeType: "neutral",
-      color: "green",
+      change: "Catalog total",
+      changeType: "positive",
     },
     {
       name: "Pending Reviews",
-      value: stats.pendingReviews.toLocaleString(),
+      value: (stats.pendingReviews || 0).toLocaleString(),
       icon: FileCheck,
-      change: stats.pendingReviews > 0 ? "Needs attention" : "All clear",
+      change: stats.pendingReviews > 0 ? "Needs review" : "All clear",
       changeType: stats.pendingReviews > 0 ? "warning" : "positive",
-      color: "orange",
     },
     {
       name: "Open Reports",
-      value: stats.openReports.toLocaleString(),
+      value: (stats.openReports || 0).toLocaleString(),
       icon: AlertCircle,
       change: stats.openReports > 0 ? "Action required" : "All clear",
-      changeType: stats.openReports > 0 ? "warning" : "positive",
-      color: "red",
+      changeType: stats.openReports > 0 ? "danger" : "positive",
     },
   ];
 
-  const getColorClasses = (color) => {
-    const colors = {
-      blue: "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400",
-      green: "bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400",
-      purple: "bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400",
-      orange: "bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400",
-      indigo: "bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400",
-      pink: "bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400",
-      red: "bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400",
-    };
-    return colors[color] || colors.blue;
+  const getPillClass = (type) => {
+    if (type === "positive") return "bg-brand-tint text-brand";
+    if (type === "warning")
+      return "bg-amber-500/15 text-amber-700 dark:text-amber-300";
+    if (type === "danger") return "bg-brand-danger/10 text-brand-danger";
+    return "bg-soft text-ink-muted";
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {statCards.map((stat) => {
         const Icon = stat.icon;
         return (
           <div
             key={stat.name}
-            className="bg-white dark:bg-card rounded-lg shadow-sm border border-gray-200 dark:border-border p-6 hover:shadow-md transition-shadow"
+            className="rounded-[20px] border border-border bg-surface p-5 shadow-[0_4px_16px_rgba(20,45,48,0.04)] transition-all hover:border-brand/40"
           >
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-600 dark:text-muted-foreground">{stat.name}</p>
-                <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-foreground">{stat.value}</p>
-                <p
-                  className={`mt-2 text-sm ${
-                    stat.changeType === "positive"
-                      ? "text-green-600 dark:text-green-400"
-                      : stat.changeType === "warning"
-                      ? "text-orange-600 dark:text-orange-400"
-                      : "text-gray-600 dark:text-muted-foreground"
-                  }`}
-                >
-                  {stat.change}
-                </p>
-              </div>
-              <div className={`p-3 rounded-lg ${getColorClasses(stat.color)}`}>
-                <Icon className="w-6 h-6" />
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-ink-muted">
+                {stat.name}
+              </p>
+              <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand-tint text-brand">
+                <Icon className="size-4" />
               </div>
             </div>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-ink">
+              {stat.value}
+            </p>
+            <span
+              className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getPillClass(
+                stat.changeType
+              )}`}
+            >
+              {stat.change}
+            </span>
           </div>
         );
       })}
     </div>
   );
 }
-

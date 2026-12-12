@@ -8,77 +8,76 @@ export default function CourseHeader({ course }) {
   const instructorInitials = getInstructorInitials(course.Instructor);
 
   return (
-    <div className="mb-10 text-white">
-      {}
-      <nav className="flex items-center gap-2 text-xs text-gray-400 mb-4">
-        <Link href="/" className="hover:text-white transition-colors">
+    <div className="mb-8 text-white">
+      <nav className="mb-4 flex items-center gap-2 text-xs font-medium text-[#66D9C6]">
+        <Link href="/" className="transition-colors hover:text-white">
           Home
         </Link>
-        <span>/</span>
-        <Link href="/courses" className="hover:text-white transition-colors">
+        <span className="opacity-60">/</span>
+        <Link href="/courses" className="transition-colors hover:text-white">
           {course.category_name || "Courses"}
         </Link>
-        <span>/</span>
-        <span className="text-gray-300 truncate max-w-[200px]">{course.title}</span>
+        <span className="opacity-60">/</span>
+        <span className="max-w-[240px] truncate text-[#E0F3EE]">
+          {course.title}
+        </span>
       </nav>
 
-      {}
-      <div className="flex flex-wrap items-center gap-3 mb-3">
-        <Badge className="bg-blue-600 border-none text-white hover:bg-blue-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Badge className="rounded-full border border-[#66D9C6]/30 bg-[#66D9C6]/15 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#66D9C6] hover:bg-[#66D9C6]/20">
           {course.category_name || "COURSE"}
         </Badge>
-        <h1 className="text-3xl lg:text-4xl font-bold leading-tight">
-          {course.title}
-        </h1>
       </div>
 
-      {/* Description */}
-      <div 
-        className="text-base text-gray-300 mb-6 leading-relaxed max-w-3xl prose prose-invert prose-sm"
+      <h1 className="mb-4 text-3xl font-semibold leading-tight tracking-tight text-white lg:text-4xl">
+        {course.title}
+      </h1>
+
+      <div
+        className="prose prose-sm prose-invert mb-6 max-w-3xl text-base leading-relaxed text-[#E0F3EE]"
         dangerouslySetInnerHTML={{ __html: course.description || "" }}
       />
 
-      {}
-      <div className="flex flex-wrap items-center gap-4 text-sm mb-6">
+      <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
         {course.average_rating ? (
-          <div className="flex items-center gap-1 text-yellow-400 font-bold">
-            <span className="text-lg">{course.average_rating}</span>
+          <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+            <span className="text-base">{course.average_rating}</span>
             <div className="flex">
               {[...Array(5)].map((_, i) => (
                 <Star
                   key={i}
-                  className={`w-3.5 h-3.5 ${
+                  className={`size-3.5 ${
                     i < Math.round(course.average_rating)
                       ? "fill-current"
-                      : "text-gray-600 fill-gray-600"
+                      : "fill-white/20 text-white/20"
                   }`}
                 />
               ))}
             </div>
             <Link
               href="#reviews"
-              className="text-blue-300 hover:text-blue-200 underline text-xs font-normal ml-1"
+              className="ml-1 text-xs font-medium text-[#66D9C6] underline hover:text-white"
             >
-              ({course.total_reviews?.toLocaleString() || 0} reviews)
+              ({course.total_reviews?.toLocaleString() || 0} ratings)
             </Link>
           </div>
         ) : (
-          <span className="text-gray-400 text-xs">No ratings yet</span>
+          <span className="text-xs text-[#E0F3EE]/80">No ratings yet</span>
         )}
 
-        <span className="text-gray-500">|</span>
+        <span className="text-white/25">·</span>
 
-        <div className="flex items-center gap-1.5">
-          <Users className="w-4 h-4 text-gray-400" />
+        <div className="flex items-center gap-1.5 text-[#EDF6F4]">
+          <Users className="size-4 text-[#66D9C6]" />
           <span>{course.enrollments_count?.toLocaleString() || 0} students</span>
         </div>
 
-        <span className="text-gray-500">|</span>
+        <span className="text-white/25">·</span>
 
-        <div className="flex items-center gap-1.5">
-          <Clock className="w-4 h-4 text-gray-400" />
+        <div className="flex items-center gap-1.5 text-[#EDF6F4]">
+          <Clock className="size-4 text-[#66D9C6]" />
           <span>
-            Last updated{" "}
+            Updated{" "}
             {new Date(course.updated_at || course.created_at).toLocaleDateString(
               "en-US",
               { month: "short", year: "numeric" }
@@ -87,27 +86,24 @@ export default function CourseHeader({ course }) {
         </div>
       </div>
 
-      {}
       <div className="flex items-center gap-3 text-sm">
-        <div className="w-10 h-10 rounded-full bg-blue-700 flex items-center justify-center overflow-hidden ring-2 ring-white/10">
+        <div className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-[#66D9C6] text-[#092D2C] ring-2 ring-white/15">
           {course.Instructor?.Profile?.avatar_url ? (
             <img
               src={course.Instructor.Profile.avatar_url}
               alt={instructorName}
-              className="w-full h-full object-cover"
+              className="h-full w-full object-cover"
             />
           ) : (
             <span className="font-bold">{instructorInitials}</span>
           )}
         </div>
         <div>
-          <p className="text-gray-400 text-xs">Created by</p>
-          <p className="font-medium text-white hover:text-blue-300 cursor-pointer">
-            {instructorName}
-          </p>
+          <p className="text-xs text-[#ADBFBE]">Created by</p>
+          <p className="font-semibold text-white">{instructorName}</p>
         </div>
-        <div className="flex items-center gap-1.5 ml-4 text-gray-300">
-          <Globe className="w-3.5 h-3.5" />
+        <div className="ml-4 flex items-center gap-1.5 text-[#E0F3EE]">
+          <Globe className="size-3.5 text-[#66D9C6]" />
           <span className="text-xs">English</span>
         </div>
       </div>

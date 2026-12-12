@@ -43,9 +43,21 @@ const generateDescription = (method, resourceType, resourceId, body) => {
 };
 
 
+const SENSITIVE_KEY_RE = /password|token|secret|authorization|credit|card|cvv/i;
+
+const redactObject = (obj) => {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(redactObject);
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    out[k] = SENSITIVE_KEY_RE.test(k) ? "[REDACTED]" : redactObject(v);
+  }
+  return out;
+};
+
 export const auditLogMiddleware = async (req, res, next) => {
-  
-  if (!req.path.startsWith('/api/admin')) {
+  const fullPath = req.originalUrl || `${req.baseUrl || ""}${req.path || ""}`;
+  if (!fullPath.startsWith("/api/admin")) {
     return next();
   }
 
@@ -71,31 +83,29 @@ export const auditLogMiddleware = async (req, res, next) => {
   
   res.on('finish', async () => {
     try {
-      const actionType = getActionType(req.method, req.path);
-      const resourceType = getResourceType(req.path);
+      const actionType = getActionType(req.method, fullPath);
+      const resourceType = getResourceType(fullPath);
       const resourceId = getResourceId(req.params);
       const description = generateDescription(req.method, resourceType, resourceId, req.body);
 
-      
-      const status = res.statusCode >= 200 && res.statusCode < 300 ? 'success' : 'failed';
+      const status = res.statusCode >= 200 && res.statusCode < 300 ? "success" : "failed";
 
-      
       await logAudit({
         adminId: req.user.id,
         actionType,
         resourceType,
         resourceId,
         description,
-        ipAddress: req.ip || req.connection.remoteAddress,
-        userAgent: req.get('user-agent'),
+        ipAddress: req.ip || req.connection?.remoteAddress,
+        userAgent: req.get("user-agent"),
         status,
         metadata: {
           method: req.method,
-          path: req.path,
+          path: fullPath,
           statusCode: res.statusCode,
-          body: req.body,
-          query: req.query
-        }
+          body: redactObject(req.body),
+          query: req.query,
+        },
       });
     } catch (error) {
       

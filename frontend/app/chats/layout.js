@@ -9,11 +9,10 @@ export default function ChatLayout({ children }) {
   const isChatOpen = !!params.chatId;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-background">
-      
+    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-canvas text-ink">
       <div
         className={cn(
-          "w-full md:w-[350px] lg:w-[400px] flex-shrink-0 transition-all duration-300",
+          "w-full shrink-0 border-r border-border bg-surface transition-all duration-300 md:w-[340px] lg:w-[380px]",
           isChatOpen ? "hidden md:flex" : "flex"
         )}
       >
@@ -22,7 +21,7 @@ export default function ChatLayout({ children }) {
 
       <div
         className={cn(
-          "flex-1 flex flex-col min-w-0 bg-muted/10",
+          "flex min-w-0 flex-1 flex-col bg-canvas",
           !isChatOpen ? "hidden md:flex" : "flex"
         )}
       >

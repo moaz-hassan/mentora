@@ -74,7 +74,7 @@ export function DataTable({
     return (
       <div className={cn("space-y-4", className)}>
         {showSearch && <Skeleton className="h-10 w-64" />}
-        <div className="rounded-md border">
+        <div className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-[0_4px_16px_rgba(20,45,48,0.04)]">
           <Table>
             <TableHeader>
               <TableRow>
@@ -105,8 +105,8 @@ export function DataTable({
   return (
     <div className={cn("space-y-4", className)}>
       {showSearch && (
-        <div className="relative w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative w-full max-w-xs">
+          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
           <Input
             placeholder={searchPlaceholder}
             value={searchKey ? table.getColumn(searchKey)?.getFilterValue() ?? "" : globalFilter}
@@ -115,12 +115,12 @@ export function DataTable({
                 ? table.getColumn(searchKey)?.setFilterValue(e.target.value)
                 : setGlobalFilter(e.target.value)
             }
-            className="pl-9"
+            className="h-10 rounded-[12px] border-border bg-surface pl-10 text-sm text-ink placeholder:text-ink-muted focus-visible:border-brand focus-visible:ring-brand/20"
           />
         </div>
       )}
 
-      <div className="rounded-md border">
+      <div className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-[0_4px_16px_rgba(20,45,48,0.04)]">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

@@ -1,27 +1,39 @@
-
-
 import * as userService from "../../services/users/user.service.js";
 
+const ctxOf = (req) => ({
+  ip: req.ip,
+  userAgent: req.get("user-agent") || "",
+});
 
 export const getAllUsers = async (req, res, next) => {
   try {
-    const users = await userService.getAllUsers();
-    
+    // Express 5 re-parses `req.query` on every access, so sanitizer mutations
+    // do not persist — coerce here instead.
+    const result = await userService.getAllUsers({
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 20,
+      search: req.query.search || "",
+    });
+
     res.status(200).json({
       success: true,
-      count: users.length,
-      data: users,
+      data: result.users,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
     });
   } catch (error) {
     next(error);
   }
 };
-
 
 export const getUserById = async (req, res, next) => {
   try {
     const user = await userService.getUserById(req.params.id);
-    
+
     res.status(200).json({
       success: true,
       data: user,
@@ -31,26 +43,15 @@ export const getUserById = async (req, res, next) => {
   }
 };
 
-
-export const createUser = async (req, res, next) => {
-  try {
-    const user = await userService.createUser(req.body);
-    
-    res.status(201).json({
-      success: true,
-      message: "User created successfully",
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
 export const updateUser = async (req, res, next) => {
   try {
-    const user = await userService.updateUser(req.params.id, req.body);
-    
+    const user = await userService.updateUser(
+      req.params.id,
+      req.body,
+      req.user.id,
+      ctxOf(req)
+    );
+
     res.status(200).json({
       success: true,
       message: "User updated successfully",
@@ -61,11 +62,14 @@ export const updateUser = async (req, res, next) => {
   }
 };
 
-
 export const deleteUser = async (req, res, next) => {
   try {
-    const result = await userService.deleteUser(req.params.id);
-    
+    const result = await userService.deleteUser(
+      req.params.id,
+      req.user.id,
+      ctxOf(req)
+    );
+
     res.status(200).json({
       success: true,
       message: result.message,
@@ -75,10 +79,13 @@ export const deleteUser = async (req, res, next) => {
   }
 };
 
-
 export const toggleUserStatus = async (req, res, next) => {
   try {
-    const updatedUser = await userService.toggleUserStatus(req.params.id);
+    const updatedUser = await userService.toggleUserStatus(
+      req.params.id,
+      req.user.id,
+      ctxOf(req)
+    );
 
     res.status(200).json({
       success: true,
@@ -89,19 +96,3 @@ export const toggleUserStatus = async (req, res, next) => {
     next(error);
   }
 };
-
-
-export const becomeInstructor = async (req, res, next) => {
-  try {
-    const user = await userService.becomeInstructor(req.user.id);
-
-    res.status(200).json({
-      success: true,
-      message: "Congratulations! You are now an instructor. You can start creating courses.",
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-

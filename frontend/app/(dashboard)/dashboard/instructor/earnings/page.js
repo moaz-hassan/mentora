@@ -123,19 +123,24 @@ export default function InstructorEarningsPage() {
   return (
     <div className="p-6 space-y-6">
       {}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Earnings</h1>
-          <p className="mt-2 text-gray-600 dark:text-neutral-400">
-            Track your revenue and manage payouts
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+            REVENUE & STRIPE PAYOUTS
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">
+            Earnings & Transactions
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Track your net Stripe revenue, course breakdowns, and payout status.
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value)}
-            className="px-4 py-2 border border-gray-300 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-10 rounded-[12px] border border-border bg-surface px-3.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           >
             <option value="1month">Last month</option>
             <option value="3months">Last 3 months</option>
@@ -143,11 +148,11 @@ export default function InstructorEarningsPage() {
             <option value="1year">Last year</option>
           </select>
 
-          <button 
+          <button
             onClick={() => setShowExportDialog(true)}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover dark:text-[#092D2C]"
           >
-            <Download className="w-4 h-4 mr-2" />
+            <Download className="size-4" />
             Export Report
           </button>
         </div>
@@ -160,16 +165,19 @@ export default function InstructorEarningsPage() {
         title="Export Earnings Report"
       />
 
-      {}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg p-6 text-white">
-          <div className="flex items-center justify-between mb-4">
-            <DollarSign className="w-8 h-8" />
-            <TrendingUp className="w-5 h-5" />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-[20px] bg-gradient-to-br from-[#0B494E] to-[#087F79] p-6 text-white shadow-[0_8px_24px_rgba(8,127,121,0.2)]">
+          <div className="mb-4 flex items-center justify-between">
+            <DollarSign className="size-7 text-[#66D9C6]" />
+            <TrendingUp className="size-5 text-[#66D9C6]" />
           </div>
-          <p className="text-sm opacity-90 mb-1">Total Revenue</p>
-          <p className="text-3xl font-bold">{formatCurrency(totalRevenue)}</p>
-          <p className="text-sm opacity-75 mt-2">All time earnings</p>
+          <p className="mb-1 text-xs font-medium text-[#E0F3EE]">
+            Total Revenue
+          </p>
+          <p className="text-3xl font-semibold">
+            {formatCurrency(totalRevenue)}
+          </p>
+          <p className="mt-2 text-xs text-[#66D9C6]">All-time earnings</p>
         </div>
 
         <div className="bg-white dark:bg-neutral-900 rounded-lg border border-gray-200 dark:border-neutral-800 p-6">

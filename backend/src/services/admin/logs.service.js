@@ -19,10 +19,12 @@ export const logAudit = async ({
   ipAddress,
   userAgent,
   status,
+  category = "admin",
   metadata = {}
 }) => {
   try {
     await AuditLog.create({
+      category,
       admin_id: adminId,
       action_type: actionType,
       resource_type: resourceType,

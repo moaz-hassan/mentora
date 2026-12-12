@@ -1,6 +1,6 @@
 import User from "./auth/user.model.js";
-import Profile from "./auth/profile.model.js";
 import Token from "./auth/token.model.js";
+import InstructorApplication from "./users/instructor_application.model.js";
 
 import Course from "./courses/course.model.js";
 import Chapter from "./courses/chapter.model.js";
@@ -37,8 +37,8 @@ import FeaturedCourse from "./admin/featuredCourse.model.js";
 
 const models = {
   User,
-  Profile,
   Token,
+  InstructorApplication,
   Course,
   Chapter,
   Lesson,
@@ -70,8 +70,8 @@ const models = {
 
 export {
   User,
-  Profile,
   Token,
+  InstructorApplication,
   Course,
   Chapter,
   Lesson,

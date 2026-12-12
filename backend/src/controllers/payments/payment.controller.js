@@ -1,9 +1,4 @@
-
-
 import * as paymentService from "../../services/payments/payment.service.js";
-import * as stripeService from "../../services/payments/stripe.service.js";
-import { json } from "express";
-
 
 export const getAllPayments = async (req, res, next) => {
   try {
@@ -12,9 +7,9 @@ export const getAllPayments = async (req, res, next) => {
       course_id: req.query.course_id,
       status: req.query.status,
     };
-    
+
     const payments = await paymentService.getAllPayments(filters);
-    
+
     res.status(200).json({
       success: true,
       count: payments.length,
@@ -25,11 +20,10 @@ export const getAllPayments = async (req, res, next) => {
   }
 };
 
-
 export const getPaymentById = async (req, res, next) => {
   try {
-    const payment = await paymentService.getPaymentById(req.params.id);
-    
+    const payment = await paymentService.getPaymentById(req.params.id, req.user);
+
     res.status(200).json({
       success: true,
       data: payment,
@@ -39,11 +33,10 @@ export const getPaymentById = async (req, res, next) => {
   }
 };
 
-
 export const createPayment = async (req, res, next) => {
   try {
     const payment = await paymentService.createPayment(req.body, req.user.id);
-    
+
     res.status(201).json({
       success: true,
       message: "Payment created successfully",
@@ -56,69 +49,38 @@ export const createPayment = async (req, res, next) => {
 
 export const createStripeIntent = async (req, res, next) => {
   try {
-    if (!process.env.STRIPE_SECRET) {
-      const error = new Error('Stripe is not configured on this server');
-      error.statusCode = 500;
-      throw error;
-    }
-
-    const { course_id, amount, currency = 'USD', payment_method = 'stripe' } = req.body;
-
-    // create a payment record with status pending
-    const payment = await paymentService.createPayment({ course_id, amount, currency, payment_method }, req.user.id);
-
-    // create Stripe PaymentIntent
-    const intent = await stripeService.createPaymentIntent({ amount, currency, metadata: { paymentId: payment.id, userId: req.user.id } });
+    const result = await paymentService.createStripeIntent(req.body, req.user.id);
 
     res.status(201).json({
       success: true,
-      message: 'Stripe payment intent created',
-      data: { payment, client_secret: intent.client_secret }
+      message: "Stripe payment intent created",
+      data: result,
     });
   } catch (error) {
     next(error);
   }
 };
 
-export const handleStripeWebhook = async (req, res, next) => {
+export const handleStripeWebhook = async (req, res) => {
   try {
-    const sig = req.headers['stripe-signature'];
+    const sig = req.headers["stripe-signature"];
     const rawBody = req.rawBody || req.body;
-    const event = stripeService.constructEvent(rawBody, sig);
-
-    switch (event.type) {
-      case 'payment_intent.succeeded': {
-        const intent = event.data.object;
-        const paymentId = intent.metadata?.paymentId;
-        if (paymentId) {
-          await paymentService.updatePayment(paymentId, { status: 'completed' });
-        }
-        break;
-      }
-      case 'payment_intent.payment_failed': {
-        const intent = event.data.object;
-        const paymentId = intent.metadata?.paymentId;
-        if (paymentId) {
-          await paymentService.updatePayment(paymentId, { status: 'failed' });
-        }
-        break;
-      }
-      default:
-        break;
-    }
-
+    await paymentService.handleStripeWebhook(rawBody, sig);
     res.json({ received: true });
   } catch (err) {
-    console.error('Stripe webhook error:', err.message);
-    res.status(400).send(`Webhook Error: ${err.message}`);
+    console.error("Stripe webhook error:", err.message);
+    res.status(400).json({
+      success: false,
+      message: `Webhook Error: ${err.message}`,
+      code: "WEBHOOK_ERROR",
+    });
   }
 };
-
 
 export const updatePayment = async (req, res, next) => {
   try {
     const payment = await paymentService.updatePayment(req.params.id, req.body);
-    
+
     res.status(200).json({
       success: true,
       message: "Payment updated successfully",
@@ -129,11 +91,10 @@ export const updatePayment = async (req, res, next) => {
   }
 };
 
-
 export const deletePayment = async (req, res, next) => {
   try {
     const result = await paymentService.deletePayment(req.params.id);
-    
+
     res.status(200).json({
       success: true,
       message: result.message,

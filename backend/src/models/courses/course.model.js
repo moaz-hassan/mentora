@@ -27,12 +27,16 @@ const courseSchema = new mongoose.Schema(
       required: true,
     },
     learning_objectives: {
-      type: mongoose.Schema.Types.Mixed,
+      type: [String],
       default: [],
     },
     requirements: {
-      type: mongoose.Schema.Types.Mixed,
+      type: [String],
       default: [],
+    },
+    language: {
+      type: String,
+      default: "English",
     },
     target_audience: {
       type: String,
@@ -96,6 +100,22 @@ const courseSchema = new mongoose.Schema(
     discount_end_date: {
       type: Date,
     },
+    discount_price: {
+      type: Number,
+      default: null,
+    },
+    enrollment_count: {
+      type: Number,
+      default: 0,
+    },
+    review_count: {
+      type: Number,
+      default: 0,
+    },
+    average_rating: {
+      type: Number,
+      default: 0,
+    },
     is_featured: {
       type: Boolean,
       default: false,
@@ -119,6 +139,9 @@ const courseSchema = new mongoose.Schema(
     },
     reviewed_by: {
       type: String,
+      ref: "User",
+      default: null,
+      index: true,
     },
     rejection_reason: {
       type: String,
@@ -127,6 +150,17 @@ const courseSchema = new mongoose.Schema(
     ai_analysis: {
       type: mongoose.Schema.Types.Mixed,
       default: null,
+    },
+    // Future RAG readiness: HTML-stripped text & SHA-256 hash for incremental indexing
+    plain_text: {
+      type: String,
+      default: "",
+      select: false,
+    },
+    content_hash: {
+      type: String,
+      default: "",
+      select: false,
     },
   },
   {

@@ -116,23 +116,13 @@ loggingQueue.process(async (job) => {
 });
 
 
-process.on("SIGTERM", async () => {
-  console.log("⚠️  SIGTERM received, flushing remaining logs...");
+export const flushLoggingWorker = async () => {
   if (batchTimer) {
     clearTimeout(batchTimer);
+    batchTimer = null;
   }
   await flushBatch();
-  process.exit(0);
-});
-
-process.on("SIGINT", async () => {
-  console.log("⚠️  SIGINT received, flushing remaining logs...");
-  if (batchTimer) {
-    clearTimeout(batchTimer);
-  }
-  await flushBatch();
-  process.exit(0);
-});
+};
 
 console.log("✅ Logging worker started");
 

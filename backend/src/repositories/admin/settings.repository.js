@@ -25,7 +25,7 @@ class SettingsRepository {
     return await Settings.findOneAndUpdate(
       { key },
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).exec();
   }
 }

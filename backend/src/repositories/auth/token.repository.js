@@ -5,16 +5,29 @@ class TokenRepository {
     return await Token.create(tokenData);
   }
 
-  async findValidToken(email, token, purpose) {
+  /**
+   * The single active token for (email, purpose) — there is at most one by
+   * construction (issue flows delete previous tokens first, DP-06).
+   */
+  async findActive(email, purpose) {
     return await Token.findOne({
       email: email.toLowerCase().trim(),
-      token,
       purpose,
       expires_at: { $gt: new Date() },
-    }).exec();
+    })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 
-  async deleteToken(id) {
+  async incrementAttempts(id) {
+    return await Token.findByIdAndUpdate(
+      id,
+      { $inc: { attempts: 1 } },
+      { returnDocument: "after" }
+    ).exec();
+  }
+
+  async deleteById(id) {
     return await Token.findByIdAndDelete(id).exec();
   }
 

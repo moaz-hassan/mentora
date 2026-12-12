@@ -1,11 +1,15 @@
 export function CreateCourseHeader() {
   return (
     <div className="mb-8">
-      <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+        COURSE WIZARD · STUDIO BUILDER
+      </p>
+      <h1 className="text-3xl font-semibold tracking-tight text-ink">
         Create New Course
       </h1>
-      <p className="text-neutral-600 dark:text-neutral-400 mt-2">
-        Fill in the details below to create your new course
+      <p className="mt-1 text-sm text-ink-muted">
+        Configure course metadata, upload your intro video, and structure
+        chapters & quizzes.
       </p>
     </div>
   );

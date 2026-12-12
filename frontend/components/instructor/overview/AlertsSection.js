@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileCheck, MessageSquare } from "lucide-react";
+import { FileCheck, MessageSquare, ArrowRight } from "lucide-react";
 
 export function AlertsSection({ stats }) {
   if (stats.pendingReviews === 0 && stats.unreadMessages === 0) {
@@ -7,42 +7,48 @@ export function AlertsSection({ stats }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {stats.pendingReviews > 0 && (
         <Link
           href="/dashboard/instructor/pending-reviews"
-          className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg p-4 hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors block"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-amber-500/25 bg-amber-500/10 px-5 py-3.5 transition-colors hover:bg-amber-500/15"
         >
-          <div className="flex items-center">
-            <FileCheck className="w-5 h-5 text-orange-600 dark:text-orange-400 mr-3" />
-            <div>
-              <p className="text-sm font-medium text-gray-900 dark:text-white">
-                {stats.pendingReviews} Course{stats.pendingReviews > 1 ? "s" : ""} Pending Review
-              </p>
-              <p className="text-sm text-gray-600 dark:text-neutral-400">
-                Your submitted courses are awaiting admin approval
-              </p>
-            </div>
+          <div className="flex items-center gap-3">
+            <FileCheck className="size-5 shrink-0 text-amber-600 dark:text-amber-300" />
+            <p className="text-sm font-medium text-ink">
+              <strong className="font-semibold">
+                {stats.pendingReviews} course
+                {stats.pendingReviews > 1 ? "s" : ""} pending review
+              </strong>{" "}
+              — awaiting admin approval.
+            </p>
           </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+            View Pending Reviews
+            <ArrowRight className="size-3.5" />
+          </span>
         </Link>
       )}
 
       {stats.unreadMessages > 0 && (
         <Link
           href="/dashboard/instructor/chats"
-          className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors block"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-brand/25 bg-brand-tint px-5 py-3.5 transition-colors hover:opacity-90"
         >
-          <div className="flex items-center">
-            <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3" />
-            <div>
-              <p className="text-sm font-medium text-gray-900 dark:text-white">
-                {stats.unreadMessages} Unread Message{stats.unreadMessages > 1 ? "s" : ""}
-              </p>
-              <p className="text-sm text-gray-600 dark:text-neutral-400">
-                Students are waiting for your response
-              </p>
-            </div>
+          <div className="flex items-center gap-3">
+            <MessageSquare className="size-5 shrink-0 text-brand" />
+            <p className="text-sm font-medium text-ink">
+              <strong className="font-semibold">
+                {stats.unreadMessages} unread student message
+                {stats.unreadMessages > 1 ? "s" : ""}
+              </strong>{" "}
+              waiting in your course chat rooms.
+            </p>
           </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
+            Open Chats
+            <ArrowRight className="size-3.5" />
+          </span>
         </Link>
       )}
     </div>

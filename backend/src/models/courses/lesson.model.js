@@ -51,6 +51,22 @@ const lessonSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+    // Future RAG readiness: plain text, transcript, and content hash
+    plain_text: {
+      type: String,
+      default: "",
+      select: false,
+    },
+    transcript: {
+      type: String,
+      default: "",
+      select: false,
+    },
+    content_hash: {
+      type: String,
+      default: "",
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -83,6 +99,8 @@ lessonSchema.virtual("materials", {
   localField: "_id",
   foreignField: "lesson_id",
 });
+
+lessonSchema.index({ chapter_id: 1, order_number: 1 });
 
 const Lesson = mongoose.models.Lesson || mongoose.model("Lesson", lessonSchema);
 

@@ -1,26 +1,28 @@
 "use client";
 
-import { Star, X, Search as SearchIcon } from "lucide-react";
+import { Check, Star, X } from "lucide-react";
 
+/**
+ * Mentora Course Catalog Filters Sidebar — aligned to Figma 02 Course Catalog v2 (36:375):
+ * Clean solid surface card (rounded-[20px] border-border bg-surface), teal checkboxes,
+ * crisp section hierarchy (Category · Skill Level · Price · Minimum Rating · Language),
+ * full light & dark mode token support.
+ */
 export default function FiltersSidebar({
   categories = [],
-  selectedCategories,
+  selectedCategories = [],
   toggleCategory,
-  priceFilters,
-  selectedPriceFilters,
+  priceFilters = [],
+  selectedPriceFilters = [],
   togglePriceFilter,
-  levels,
-  selectedLevels,
+  levels = [],
+  selectedLevels = [],
   toggleLevel,
-  selectedRating,
+  selectedRating = 0,
   setSelectedRating,
   onClearAll,
-  activeFiltersCount,
-  // new props for search integration
-  searchQuery,
-  setSearchQuery,
+  activeFiltersCount = 0,
   setCurrentPage,
-  // new price/language props
   minPrice,
   maxPrice,
   setMinPrice,
@@ -29,218 +31,255 @@ export default function FiltersSidebar({
   setLanguage,
 }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden sticky top-8">
-        <div className="px-5 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">Advanced Filters</h3>
-          {activeFiltersCount > 0 && (
-            <button
-              onClick={onClearAll}
-              className="text-xs text-white/80 hover:text-white flex items-center gap-1 px-2 py-1 rounded-full bg-white/20 hover:bg-white/30 transition-colors"
-            >
-              <X className="w-3 h-3" />
-              Clear ({activeFiltersCount})
-            </button>
-          )}
+    <aside className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-[0_2px_12px_rgba(20,45,48,0.04)] dark:shadow-none">
+      {/* Subtle Header (only shows clear action when filters are active) */}
+      {activeFiltersCount > 0 && (
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 bg-soft/50">
+          <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+            {activeFiltersCount} Active {activeFiltersCount === 1 ? "Filter" : "Filters"}
+          </span>
+          <button
+            type="button"
+            onClick={onClearAll}
+            className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:text-brand-hover transition-colors cursor-pointer"
+          >
+            <X className="size-3.5" />
+            Clear all
+          </button>
         </div>
+      )}
 
-        <div className="p-5 space-y-6">
-          {/* Search inside sidebar (catalog search) */}
-          <div>
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="Search catalog..."
-                value={searchQuery || ""}
-                onChange={(e) => {
-                  if (setSearchQuery) setSearchQuery(e.target.value);
-                  if (setCurrentPage) setCurrentPage(1);
-                }}
-                className="w-full pl-10 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-              />
-            </div>
-          </div>
-        {}
+      <div className="p-5 space-y-6">
+        {/* Category */}
         <div>
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-            Category
-          </h4>
-          <div className="space-y-2.5 max-h-48 overflow-y-auto">
-            {categories.map((category) => (
-              <label
-                key={category.id}
-                className="flex items-center cursor-pointer group"
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedCategories.includes(category.id)}
-                  onChange={() => toggleCategory(category.id)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500 focus:ring-offset-0 dark:bg-gray-700"
-                />
-                <span className="ml-2.5 text-sm text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-                  {category.name}
-                </span>
-              </label>
-            ))}
+          <h4 className="mb-3 text-[13px] font-semibold text-ink">Category</h4>
+          <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+            {categories.map((category) => {
+              const isChecked = selectedCategories.includes(category.id);
+              const count = category.courses_count ?? category.coursesCount;
+              return (
+                <label
+                  key={category.id}
+                  onClick={() => toggleCategory(category.id)}
+                  className="flex items-center justify-between gap-2 cursor-pointer group select-none"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                        isChecked
+                          ? "border-brand bg-brand text-brand-foreground"
+                          : "border-border bg-canvas group-hover:border-brand/60"
+                      }`}
+                    >
+                      {isChecked && <Check className="size-3 stroke-[3]" />}
+                    </span>
+                    <span
+                      className={`truncate text-[13.5px] transition-colors ${
+                        isChecked
+                          ? "font-semibold text-ink"
+                          : "text-ink-muted group-hover:text-ink"
+                      }`}
+                    >
+                      {category.name}
+                    </span>
+                  </span>
+                  {typeof count === "number" && (
+                    <span className="text-[12px] tabular-nums text-ink-muted/80 shrink-0">
+                      {count}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
             {categories.length === 0 && (
-              <p className="text-sm text-gray-400 dark:text-gray-500 italic">Loading categories...</p>
+              <p className="text-[13px] text-ink-muted italic">
+                Loading categories...
+              </p>
             )}
           </div>
         </div>
 
-        {}
-        <div className="h-px bg-gray-100 dark:bg-gray-700" />
+        <div className="h-px bg-border" />
 
-        {}
+        {/* Skill Level */}
         <div>
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
-            Price
+          <h4 className="mb-3 text-[13px] font-semibold text-ink">
+            Skill Level
           </h4>
-          <div className="flex gap-2">
-            {priceFilters.map((filter) => (
-              <button
-                key={filter.value}
-                onClick={() => togglePriceFilter(filter.value)}
-                className={`flex-1 py-2 px-3 text-sm font-medium rounded-lg border transition-all ${
-                  selectedPriceFilters.includes(filter.value)
-                    ? "bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300"
-                    : "bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-600"
-                }`}
-              >
-                {filter.label}
-              </button>
-            ))}
+          <div className="space-y-2.5">
+            {levels.map((level) => {
+              const isChecked = selectedLevels.includes(level);
+              return (
+                <label
+                  key={level}
+                  onClick={() => toggleLevel(level)}
+                  className="flex items-center gap-2.5 cursor-pointer group select-none"
+                >
+                  <span
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                      isChecked
+                        ? "border-brand bg-brand text-brand-foreground"
+                        : "border-border bg-canvas group-hover:border-brand/60"
+                    }`}
+                  >
+                    {isChecked && <Check className="size-3 stroke-[3]" />}
+                  </span>
+                  <span
+                    className={`text-[13.5px] capitalize transition-colors ${
+                      isChecked
+                        ? "font-semibold text-ink"
+                        : "text-ink-muted group-hover:text-ink"
+                    }`}
+                  >
+                    {level}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="h-px bg-border" />
+
+        {/* Price */}
+        <div>
+          <h4 className="mb-3 text-[13px] font-semibold text-ink">Price</h4>
+          <div className="space-y-2.5">
+            {priceFilters.map((filter) => {
+              const isChecked = selectedPriceFilters.includes(filter.value);
+              return (
+                <label
+                  key={filter.value}
+                  onClick={() => togglePriceFilter(filter.value)}
+                  className="flex items-center gap-2.5 cursor-pointer group select-none"
+                >
+                  <span
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                      isChecked
+                        ? "border-brand bg-brand text-brand-foreground"
+                        : "border-border bg-canvas group-hover:border-brand/60"
+                    }`}
+                  >
+                    {isChecked && <Check className="size-3 stroke-[3]" />}
+                  </span>
+                  <span
+                    className={`text-[13.5px] transition-colors ${
+                      isChecked
+                        ? "font-semibold text-ink"
+                        : "text-ink-muted group-hover:text-ink"
+                    }`}
+                  >
+                    {filter.label}
+                  </span>
+                </label>
+              );
+            })}
           </div>
 
-          {/* Price range inputs */}
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          {/* Min / Max Price Range */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
             <input
               type="number"
               min={0}
               value={minPrice || ""}
-              onChange={(e) => setMinPrice ? setMinPrice(Number(e.target.value)) : null}
+              onChange={(e) =>
+                setMinPrice ? setMinPrice(Number(e.target.value)) : null
+              }
               placeholder="Min $"
-              className="py-2 px-3 text-sm border border-gray-200 rounded-lg bg-white"
+              className="h-9 w-full rounded-[10px] border border-border bg-canvas px-3 text-[13px] text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
             <input
               type="number"
               min={0}
               value={maxPrice || ""}
-              onChange={(e) => setMaxPrice ? setMaxPrice(Number(e.target.value)) : null}
+              onChange={(e) =>
+                setMaxPrice ? setMaxPrice(Number(e.target.value)) : null
+              }
               placeholder="Max $"
-              className="py-2 px-3 text-sm border border-gray-200 rounded-lg bg-white"
+              className="h-9 w-full rounded-[10px] border border-border bg-canvas px-3 text-[13px] text-ink placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
         </div>
 
-        {}
-        <div className="h-px bg-gray-100 dark:bg-gray-700" />
+        <div className="h-px bg-border" />
 
-        {}
+        {/* Minimum Rating */}
         <div>
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-            Difficulty Level
-          </h4>
-          <div className="flex flex-wrap gap-2">
-            {levels.map((level) => (
-              <button
-                key={level}
-                onClick={() => toggleLevel(level)}
-                className={`py-1.5 px-3 text-xs font-medium rounded-full transition-all capitalize ${
-                  selectedLevels.includes(level)
-                    ? "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-700"
-                    : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-transparent hover:bg-gray-200 dark:hover:bg-gray-600"
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {}
-        <div className="h-px bg-gray-100 dark:bg-gray-700" />
-
-        {}
-        <div>
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>
-            Minimum Rating
-          </h4>
-          <div className="space-y-2">
-            {[4, 3, 2].map((rating) => (
-              <label
-                key={rating}
-                className="flex items-center cursor-pointer group"
-              >
-                <input
-                  type="radio"
-                  name="rating"
-                  checked={selectedRating === rating}
-                  onChange={() => setSelectedRating(rating)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:bg-gray-700"
-                />
-                <span className="ml-2.5 flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`w-4 h-4 ${
-                        i < rating
-                          ? "text-yellow-400 fill-yellow-400"
-                          : "text-gray-200 dark:text-gray-600"
-                      }`}
-                    />
-                  ))}
-                  <span className="ml-1 text-sm text-gray-500 dark:text-gray-400">& up</span>
-                </span>
-              </label>
-            ))}
+          <div className="mb-3 flex items-center justify-between">
+            <h4 className="text-[13px] font-semibold text-ink">
+              Minimum Rating
+            </h4>
             {selectedRating > 0 && (
               <button
+                type="button"
                 onClick={() => setSelectedRating(0)}
-                className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 mt-1"
+                className="text-[11.5px] font-semibold text-brand hover:underline cursor-pointer"
               >
-                Clear rating filter
+                Clear
               </button>
             )}
           </div>
+          <div className="space-y-2.5">
+            {[4.5, 4, 3].map((rating) => {
+              const isChecked = selectedRating === rating;
+              return (
+                <label
+                  key={rating}
+                  onClick={() =>
+                    setSelectedRating(isChecked ? 0 : rating)
+                  }
+                  className="flex items-center gap-2.5 cursor-pointer group select-none"
+                >
+                  <span
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
+                      isChecked
+                        ? "border-brand bg-brand text-brand-foreground"
+                        : "border-border bg-canvas group-hover:border-brand/60"
+                    }`}
+                  >
+                    {isChecked && <Check className="size-3 stroke-[3]" />}
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[13.5px]">
+                    <Star className="size-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                    <span
+                      className={
+                        isChecked
+                          ? "font-semibold text-ink"
+                          : "text-ink-muted group-hover:text-ink"
+                      }
+                    >
+                      {rating.toFixed(1)} &amp; up
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Language selector */}
+        <div className="h-px bg-border" />
+
+        {/* Language */}
         <div>
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Language</h4>
+          <h4 className="mb-2.5 text-[13px] font-semibold text-ink">
+            Language
+          </h4>
           <select
             value={language || ""}
             onChange={(e) => {
               if (setLanguage) setLanguage(e.target.value);
               if (setCurrentPage) setCurrentPage(1);
             }}
-            className="w-full py-2 px-3 border border-gray-200 rounded-lg bg-white text-sm"
+            className="h-9 w-full rounded-[10px] border border-border bg-canvas px-3 text-[13px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 cursor-pointer"
           >
             <option value="">All Languages</option>
             <option value="English">English</option>
+            <option value="Arabic">Arabic</option>
             <option value="Spanish">Spanish</option>
             <option value="French">French</option>
           </select>
         </div>
-
-        {/* Apply button */}
-        <div>
-          <button
-            onClick={() => {
-              if (setCurrentPage) setCurrentPage(1);
-              // parent will react to the filter state changes via hooks
-            }}
-            className="w-full py-3 px-4 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Apply Filters
-          </button>
-        </div>
       </div>
-    </div>
+    </aside>
   );
 }
-

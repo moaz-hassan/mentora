@@ -33,24 +33,32 @@ export function NavDocuments({ groupName, items }) {
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>{groupName}</SidebarGroupLabel>
+      <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+        {groupName}
+      </SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.url);
-          
+
           return (
             <SidebarMenuItem key={item.name}>
               <SidebarMenuButton asChild isActive={active}>
-                <Link 
-                  href={item.url} 
-                  className={`flex items-center gap-2 ${
-                    active 
-                      ? "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-semibold" 
-                      : "text-gray-700 dark:text-neutral-400 hover:bg-gray-100 dark:hover:bg-neutral-800"
+                <Link
+                  href={item.url}
+                  className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm transition-colors ${
+                    active
+                      ? "bg-brand-tint font-semibold text-brand"
+                      : "font-medium text-ink-muted hover:bg-soft hover:text-ink"
                   }`}
                 >
-                  {Icon && <Icon className="w-5 h-5" />}
+                  {Icon && (
+                    <Icon
+                      className={`size-[18px] ${
+                        active ? "text-brand" : "text-ink-muted"
+                      }`}
+                    />
+                  )}
                   <span>{item.name}</span>
                 </Link>
               </SidebarMenuButton>

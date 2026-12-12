@@ -1,4 +1,5 @@
 import React from "react";
+import { X } from "lucide-react";
 import FiltersSidebar from "@/components/courses/FiltersSidebar";
 
 export default function MobileFilterDialog({
@@ -30,20 +31,22 @@ export default function MobileFilterDialog({
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
       <div
-        className="absolute inset-0 bg-black/50"
+        className="absolute inset-0 bg-ink/50 backdrop-blur-xs"
         onClick={onClose}
       />
-      <div className="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-white overflow-y-auto">
-        <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Filters</h2>
+      <div className="absolute right-0 top-0 bottom-0 flex w-full max-w-sm flex-col border-l border-border bg-canvas text-ink shadow-2xl">
+        <div className="flex items-center justify-between border-b border-border bg-surface px-5 py-4">
+          <h2 className="text-[16px] font-semibold text-ink">Filters</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg text-2xl"
+            aria-label="Close filters"
+            className="flex size-8 items-center justify-center rounded-full border border-border bg-canvas text-ink hover:border-brand hover:text-brand cursor-pointer"
           >
-            ×
+            <X className="size-4" />
           </button>
         </div>
-        <div className="p-4">
+        <div className="flex-1 overflow-y-auto p-4">
           <FiltersSidebar
             categories={allCategories}
             selectedCategories={selectedCategories}

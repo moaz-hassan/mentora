@@ -27,7 +27,7 @@ class LessonRepository {
     return await Lesson.findByIdAndUpdate(
       lessonId,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).exec();
   }
 

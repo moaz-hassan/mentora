@@ -1,8 +1,17 @@
-import { chatParticipantRepository, chatRoomRepository } from "../../repositories/communication/chat.repository.js";
+import {
+  chatParticipantRepository,
+  chatRoomRepository,
+} from "../../repositories/communication/chat.repository.js";
 
 export const joinRoomHandler = (io, socket) => {
-  return async ({ roomId, userId }) => {
+  return async ({ roomId }) => {
     try {
+      const userId = socket.userId;
+      if (!userId) {
+        socket.emit("error", { message: "Socket is not authenticated" });
+        return;
+      }
+
       const participant = await chatParticipantRepository.findOne({
         room_id: roomId,
         user_id: userId,
@@ -36,8 +45,11 @@ export const joinRoomHandler = (io, socket) => {
 };
 
 export const leaveRoomHandler = (io, socket) => {
-  return async ({ roomId, userId }) => {
+  return async ({ roomId }) => {
     try {
+      const userId = socket.userId;
+      if (!userId) return;
+
       socket.leave(`room_${roomId}`);
 
       socket.to(`room_${roomId}`).emit("user_left", {
@@ -45,8 +57,6 @@ export const leaveRoomHandler = (io, socket) => {
         userId,
         timestamp: new Date(),
       });
-
-      console.log(`User ${userId} left room ${roomId}`);
     } catch (error) {
       console.error("Leave room error:", error);
     }

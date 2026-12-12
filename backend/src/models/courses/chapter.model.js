@@ -54,6 +54,13 @@ chapterSchema.virtual("id").get(function () {
   return this._id;
 });
 
+chapterSchema.virtual("Course", {
+  ref: "Course",
+  localField: "course_id",
+  foreignField: "_id",
+  justOne: true,
+});
+
 chapterSchema.virtual("Lessons", {
   ref: "Lesson",
   localField: "_id",

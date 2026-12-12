@@ -18,12 +18,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
 import axios from "axios";
+import { getApiBaseUrl, getAuthHeaders } from "@/lib/utils/apiHelpers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+const API_URL = getApiBaseUrl();
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(6, "Password must be at least 6 characters"),
-  confirmPassword: z.string().min(6, "Password must be at least 6 characters"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
@@ -47,12 +50,12 @@ export default function SecuritySettings({ user }) {
     setIsLoading(true);
     try {
       await axios.post(
-        "http://localhost:5000/api/auth/change-password",
+        `${API_URL}/api/auth/change-password`,
         {
           currentPassword: data.currentPassword,
           newPassword: data.newPassword,
         },
-        { withCredentials: true }
+        { headers: getAuthHeaders(), withCredentials: true }
       );
       toast({
         title: "Password updated",
@@ -74,9 +77,9 @@ export default function SecuritySettings({ user }) {
     setIsVerifying(true);
     try {
       await axios.post(
-        "http://localhost:5000/api/auth/resend-verification-email",
-        {},
-        { withCredentials: true }
+        `${API_URL}/api/auth/resend-verification`,
+        { email: user?.email },
+        { headers: getAuthHeaders(), withCredentials: true }
       );
       toast({
         title: "Email sent",

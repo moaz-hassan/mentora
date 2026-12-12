@@ -37,6 +37,17 @@ const lessonMaterialSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Future RAG readiness: extracted text & content hash for PDF/DOCX indexing
+    plain_text: {
+      type: String,
+      default: "",
+      select: false,
+    },
+    content_hash: {
+      type: String,
+      default: "",
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -63,6 +74,8 @@ const lessonMaterialSchema = new mongoose.Schema(
 lessonMaterialSchema.virtual("id").get(function () {
   return this._id;
 });
+
+lessonMaterialSchema.index({ lesson_id: 1, order_number: 1 });
 
 const LessonMaterial =
   mongoose.models.LessonMaterial ||

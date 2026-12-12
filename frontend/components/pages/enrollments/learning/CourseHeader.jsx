@@ -3,20 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, User, MessageCircle, Loader2, Star } from "lucide-react";
+import { ChevronLeft, MessageCircle, Loader2, Star } from "lucide-react";
 import CertificateButton from "./CertificateButton";
 import RatingModal from "@/components/modals/RatingModal";
 import { joinChat } from "@/lib/apiCalls/chat/chat.apiCall";
 import { toast } from "sonner";
 
-
 export default function CourseHeader({
   courseTitle,
   instructorName,
-  instructorAvatar,
   progressPercentage = 0,
   courseId,
   chatMembership,
@@ -25,28 +20,14 @@ export default function CourseHeader({
   const [joinLoading, setJoinLoading] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
 
-  
-  const getInitials = (name) => {
-    if (!name) return "IN";
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  
   const handleJoinChat = async () => {
     if (!courseId) return;
 
-    
     if (chatMembership?.isMember && chatMembership?.roomId) {
       router.push(`/chats/${chatMembership.roomId}`);
       return;
     }
 
-    
     setJoinLoading(true);
     try {
       const response = await joinChat(courseId);
@@ -64,95 +45,97 @@ export default function CourseHeader({
     }
   };
 
-  
   const handleRatingSuccess = () => {
     toast.success("Thank you for your rating!");
   };
 
+  const safePct = Math.min(100, Math.max(0, Math.round(progressPercentage)));
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-14 items-center justify-between px-4">
-        {}
-        <div className="flex items-center gap-4">
-          <Link
-            href="/enrollments"
-            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Enrollments
+    <header className="sticky top-0 z-50 w-full border-b border-[#304347] bg-[#0E171B] text-[#EDF6F4]">
+      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Left: Mentora Inverse Logo + Back + Course Title */}
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <Link href="/" className="flex shrink-0 items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-[8px] bg-[#66D9C6] text-xs font-bold text-[#092D2C]">
+              m⌁
+            </span>
+            <span className="hidden text-base font-bold tracking-tight text-white sm:inline">
+              Mentora
+            </span>
           </Link>
 
-          <div className="hidden sm:flex items-center gap-3 border-l pl-4">
-            <div className="max-w-md">
-              <h1 className="text-sm font-medium truncate">{courseTitle}</h1>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Avatar className="h-4 w-4">
-                  <AvatarImage src={instructorAvatar} alt={instructorName} />
-                  <AvatarFallback className="text-[8px]">
-                    {getInitials(instructorName)}
-                  </AvatarFallback>
-                </Avatar>
-                <span>{instructorName}</span>
-              </div>
-            </div>
+          <span className="h-5 w-px bg-[#304347]" />
+
+          <Link
+            href="/enrollments"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#ADBFBE] transition-colors hover:text-white"
+          >
+            <ChevronLeft className="size-4" />
+            <span className="hidden sm:inline">Back to My Learning</span>
+            <span className="sm:hidden">Back</span>
+          </Link>
+
+          <div className="hidden min-w-0 border-l border-[#304347] pl-4 md:block">
+            <h1 className="max-w-md truncate text-sm font-semibold text-[#EDF6F4]">
+              {courseTitle}
+            </h1>
+            {instructorName && (
+              <p className="truncate text-[11px] text-[#ADBFBE]">
+                {instructorName}
+              </p>
+            )}
           </div>
         </div>
 
-        {}
-        <div className="flex items-center gap-3">
-          {}
-          <div className="hidden sm:flex items-center gap-3">
-            <span className="text-xs text-muted-foreground">Your Progress</span>
-            <div className="flex items-center gap-2">
-              <Progress value={progressPercentage} className="w-24 h-2" />
-              <span className="text-xs font-medium text-primary">
-                {progressPercentage}% Complete
-              </span>
+        {/* Right: Live Progress Pill + Rate + Course Chat + Certificate */}
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <div className="hidden items-center gap-2.5 lg:flex">
+            <span className="text-xs font-semibold text-[#66D9C6]">
+              {safePct}% complete
+            </span>
+            <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[#304347]">
+              <div
+                className="h-full rounded-full bg-[#66D9C6] transition-all duration-300"
+                style={{ width: `${safePct}%` }}
+              />
             </div>
           </div>
 
-          {}
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={() => setShowRatingModal(true)}
-            className="flex items-center gap-1.5 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#304347] bg-[#162327] px-3 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-300/40 hover:bg-[#1C2D31]"
           >
-            <Star className="h-4 w-4 fill-current" />
-            <span className="hidden md:inline">Rate Course</span>
-          </Button>
+            <Star className="size-3.5 fill-current" />
+            <span className="hidden md:inline">Rate</span>
+          </button>
 
-          {}
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={handleJoinChat}
             disabled={joinLoading}
-            className="hidden sm:flex items-center gap-1.5"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#304347] bg-[#1C2D31] px-3 text-xs font-semibold text-[#EDF6F4] transition-colors hover:border-[#66D9C6]/50 hover:text-[#66D9C6] disabled:opacity-50"
           >
             {joinLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <MessageCircle className="h-4 w-4" />
+              <MessageCircle className="size-3.5 text-[#66D9C6]" />
             )}
-            <span className="hidden md:inline">
-              {joinLoading ? "Joining..." : chatMembership?.isMember ? "Open Chat" : "Join Chat"}
+            <span className="hidden sm:inline">
+              {joinLoading
+                ? "Joining..."
+                : chatMembership?.isMember
+                ? "Course Chat"
+                : "Join Chat"}
             </span>
-          </Button>
+          </button>
 
-          {}
           <CertificateButton
             courseId={courseId}
             completionPercentage={progressPercentage}
             className="hidden sm:flex"
           />
-
-          {}
-          <Avatar className="h-8 w-8">
-            <AvatarFallback>
-              <User className="h-4 w-4" />
-            </AvatarFallback>
-          </Avatar>
         </div>
       </div>
 
@@ -166,5 +149,3 @@ export default function CourseHeader({
     </header>
   );
 }
-
-

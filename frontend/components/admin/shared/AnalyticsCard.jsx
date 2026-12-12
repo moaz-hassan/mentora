@@ -1,10 +1,8 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
-
 
 export function AnalyticsCard({
   title,
@@ -33,65 +31,73 @@ export function AnalyticsCard({
     }
   };
 
-  const getTrendIcon = () => {
-    if (change === 0 || change === null || change === undefined) {
-      return <Minus className="h-4 w-4 text-muted-foreground" />;
-    }
-    return change > 0 ? (
-      <TrendingUp className="h-4 w-4 text-green-500" />
-    ) : (
-      <TrendingDown className="h-4 w-4 text-red-500" />
-    );
-  };
-
-  const getChangeColor = () => {
-    if (change === 0 || change === null || change === undefined) {
-      return "text-muted-foreground";
-    }
-    return change > 0 ? "text-green-500" : "text-red-500";
-  };
-
   if (loading) {
     return (
-      <Card className={cn("", className)}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-8 rounded" />
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-8 w-32 mb-2" />
-          <Skeleton className="h-4 w-20" />
-        </CardContent>
-      </Card>
+      <div
+        className={cn(
+          "rounded-[20px] border border-border bg-surface p-5",
+          className
+        )}
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <Skeleton className="h-4 w-24 bg-soft" />
+          <Skeleton className="size-9 rounded-[10px] bg-soft" />
+        </div>
+        <Skeleton className="mb-2 h-8 w-28 bg-soft" />
+        <Skeleton className="h-4 w-20 bg-soft" />
+      </div>
     );
   }
 
+  const isPositive = change > 0;
+  const isNegative = change < 0;
+
   return (
-    <Card className={cn("", className)}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
+    <div
+      className={cn(
+        "rounded-[20px] border border-border bg-surface p-5 shadow-[0_4px_16px_rgba(20,45,48,0.04)] transition-all hover:border-brand/40",
+        className
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-ink-muted">{title}</p>
         {Icon && (
-          <div className="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center">
-            <Icon className="h-4 w-4 text-primary" />
+          <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand-tint text-brand">
+            <Icon className="size-4" />
           </div>
         )}
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{formatValue(value)}</div>
-        {change !== undefined && change !== null && (
-          <div className="flex items-center gap-1 mt-1">
-            {getTrendIcon()}
-            <span className={cn("text-xs font-medium", getChangeColor())}>
-              {change > 0 ? "+" : ""}
-              {change.toFixed(1)}%
-            </span>
-            <span className="text-xs text-muted-foreground">{changeLabel}</span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="mt-3 text-3xl font-semibold tracking-tight text-ink">
+        {formatValue(value)}
+      </div>
+
+      {change !== undefined && change !== null && (
+        <div className="mt-3 flex items-center gap-1.5">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              isPositive
+                ? "bg-brand-tint text-brand"
+                : isNegative
+                ? "bg-brand-danger/10 text-brand-danger"
+                : "bg-soft text-ink-muted"
+            )}
+          >
+            {isPositive ? (
+              <TrendingUp className="size-3" />
+            ) : isNegative ? (
+              <TrendingDown className="size-3" />
+            ) : (
+              <Minus className="size-3" />
+            )}
+            {isPositive ? "+" : ""}
+            {Number(change).toFixed(1)}%
+          </span>
+          <span className="text-xs text-ink-muted">{changeLabel}</span>
+        </div>
+      )}
+    </div>
   );
 }
 

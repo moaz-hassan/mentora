@@ -1,79 +1,78 @@
-import profileRepository from "../../repositories/auth/profile.repository.js";
 import userRepository from "../../repositories/auth/user.repository.js";
+import { createError } from "../../utils/appError.js";
+
+/**
+ * DP-09: the profile lives ONLY embedded in `users.profile`.
+ * The standalone `profiles` collection and the `Profile` shim are gone.
+ */
+
+const PROFILE_FIELDS = ["bio", "avatar_url", "headline", "social_links"];
+
+const toProfilePayload = (user) => ({
+  id: user.id,
+  user_id: user.id,
+  bio: user.profile?.bio || "",
+  avatar_url: user.profile?.avatar_url || "",
+  headline: user.profile?.headline || "",
+  social_links: user.profile?.social_links || {},
+});
 
 export const getProfileByUserId = async (userId) => {
-  let profile = await profileRepository.findByUserId(userId);
-
-  if (!profile) {
-    const user = await userRepository.findById(userId);
-    if (!user) {
-      const error = new Error("User not found");
-      error.statusCode = 404;
-      throw error;
-    }
-
-    profile = await profileRepository.create({
-      user_id: userId,
-      bio: user.profile?.bio || "",
-      avatar_url: user.profile?.avatar_url || "",
-      headline: user.profile?.headline || "",
-      social_links: user.profile?.social_links || {},
-    });
+  const user = await userRepository.findById(userId);
+  if (!user || user.deleted_at) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
   }
 
-  return profile.toJSON();
+  return toProfilePayload(user);
 };
 
 export const updateProfile = async (userId, profileData) => {
-  const allowedData = {};
-  if (profileData.bio !== undefined) allowedData.bio = profileData.bio;
-  if (profileData.avatar_url !== undefined) allowedData.avatar_url = profileData.avatar_url;
-  if (profileData.headline !== undefined) allowedData.headline = profileData.headline;
-  if (profileData.social_links !== undefined) allowedData.social_links = profileData.social_links;
-
-  const profile = await profileRepository.updateByUserId(userId, allowedData);
-
-  // Sync to User embedded profile as well
-  await userRepository.updateById(userId, {
-    "profile.bio": profile.bio,
-    "profile.avatar_url": profile.avatar_url,
-    "profile.headline": profile.headline,
-    "profile.social_links": profile.social_links,
-  });
-
-  return profile.toJSON();
-};
-
-export const updateProfileAndUser = async (userId, userUpdateData, profileUpdateData) => {
-  let updatedUser = null;
-  let updatedProfile = null;
-
-  if (userUpdateData && Object.keys(userUpdateData).length > 0) {
-    const allowedUserData = {};
-    if (userUpdateData.first_name !== undefined) {
-      allowedUserData.first_name = userUpdateData.first_name;
+  const updates = {};
+  for (const field of PROFILE_FIELDS) {
+    if (profileData[field] !== undefined) {
+      updates[`profile.${field}`] = profileData[field];
     }
-    if (userUpdateData.last_name !== undefined) {
-      allowedUserData.last_name = userUpdateData.last_name;
-    }
-
-    const user = await userRepository.updateById(userId, allowedUserData);
-    if (!user) {
-      const error = new Error("User not found");
-      error.statusCode = 404;
-      throw error;
-    }
-
-    updatedUser = user.toJSON();
   }
 
-  if (profileUpdateData && Object.keys(profileUpdateData).length > 0) {
-    updatedProfile = await updateProfile(userId, profileUpdateData);
+  const user = await userRepository.updateActiveById(userId, updates);
+  if (!user) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
+  }
+
+  return toProfilePayload(user);
+};
+
+export const updateProfileAndUser = async (
+  userId,
+  userUpdateData = {},
+  profileUpdateData = {}
+) => {
+  const updates = {};
+
+  if (userUpdateData.first_name !== undefined) {
+    updates.first_name = userUpdateData.first_name;
+  }
+  if (userUpdateData.last_name !== undefined) {
+    updates.last_name = userUpdateData.last_name;
+  }
+  for (const field of PROFILE_FIELDS) {
+    if (profileUpdateData[field] !== undefined) {
+      updates[`profile.${field}`] = profileUpdateData[field];
+    }
+  }
+
+  const user =
+    Object.keys(updates).length > 0
+      ? await userRepository.updateActiveById(userId, updates)
+      : await userRepository.findById(userId);
+
+  if (!user || user.deleted_at) {
+    throw createError("User not found", 404, "USER_NOT_FOUND");
   }
 
   return {
-    user: updatedUser,
-    profile: updatedProfile,
+    user: user.toJSON(),
+    profile: toProfilePayload(user),
   };
 };
 

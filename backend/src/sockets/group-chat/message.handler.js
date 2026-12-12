@@ -1,11 +1,22 @@
-import { chatParticipantRepository, chatRoomRepository, chatMessageRepository } from "../../repositories/communication/chat.repository.js";
-import notificationRepository from "../../repositories/communication/notification.repository.js";
+import {
+  chatParticipantRepository,
+  chatRoomRepository,
+  chatMessageRepository,
+} from "../../repositories/communication/chat.repository.js";
+import userRepository from "../../repositories/auth/user.repository.js";
 import { createNotification } from "../../services/communication/notification.service.js";
-import User from "../../models/auth/user.model.js";
+import { sanitizeHTML } from "../../utils/sanitize.util.js";
+import { addMessageToCache, isRedisAvailable } from "../../caching/redis.util.js";
 
 export const sendMessageHandler = (io, socket, connectedUsers) => {
-  return async ({ roomId, userId, message, messageType = "text", fileUrl = null }) => {
+  return async ({ roomId, message, messageType = "text", fileUrl = null }) => {
     try {
+      const userId = socket.userId;
+      if (!userId) {
+        socket.emit("error", { message: "Socket is not authenticated" });
+        return;
+      }
+
       const participant = await chatParticipantRepository.findOne({
         room_id: roomId,
         user_id: userId,
@@ -17,27 +28,32 @@ export const sendMessageHandler = (io, socket, connectedUsers) => {
         return;
       }
 
-      const user = await User.findById(userId)
-        .select("id first_name last_name email role profile")
-        .exec();
+      const user = await userRepository.findById(userId);
+      if (!user) {
+        socket.emit("error", { message: "User not found" });
+        return;
+      }
+
+      const cleanMessage =
+        messageType === "text" && typeof message === "string"
+          ? sanitizeHTML(message).trim()
+          : message;
 
       const chatMessage = await chatMessageRepository.create({
         room_id: roomId,
         sender_id: userId,
-        message: message,
+        message: cleanMessage,
         message_type: messageType,
         file_url: fileUrl,
       });
 
-      // Add to Redis cache if available
       try {
-        const { addMessageToCache, isRedisAvailable } = await import("../../utils/redis.util.js");
         if (isRedisAvailable()) {
           await addMessageToCache(roomId, {
             id: chatMessage._id.toString(),
             room_id: roomId,
             sender_id: userId,
-            message: message,
+            message: cleanMessage,
             message_type: messageType,
             file_url: fileUrl,
             created_at: chatMessage.createdAt?.toISOString() || new Date().toISOString(),
@@ -47,7 +63,7 @@ export const sendMessageHandler = (io, socket, connectedUsers) => {
               last_name: user.last_name,
               email: user.email,
               role: user.role,
-              Profile: user.profile ? { avatar_url: user.profile.avatar_url } : null,
+              profile: user.profile ? { avatar_url: user.profile.avatar_url } : null,
             },
           });
         }
@@ -57,21 +73,20 @@ export const sendMessageHandler = (io, socket, connectedUsers) => {
 
       const messageData = {
         id: chatMessage._id.toString(),
-        roomId: roomId,
+        roomId,
         senderId: userId,
         senderName: `${user.first_name} ${user.last_name}`,
         senderRole: user.role,
         senderAvatar: user.profile?.avatar_url,
-        message: message,
-        messageType: messageType,
-        fileUrl: fileUrl,
+        message: cleanMessage,
+        messageType,
+        fileUrl,
         createdAt: chatMessage.createdAt,
       };
 
       io.to(`room_${roomId}`).emit("message_received", messageData);
 
       const room = await chatRoomRepository.findById(roomId);
-
       if (room?.type === "private") {
         const otherParticipant = await chatParticipantRepository.findOne({
           room_id: roomId,
@@ -93,13 +108,11 @@ export const sendMessageHandler = (io, socket, connectedUsers) => {
             io.to(recipientSocketId).emit("new_notification", {
               type: "new_message",
               message: `New message from ${user.first_name} ${user.last_name}`,
-              roomId: roomId,
+              roomId,
             });
           }
         }
       }
-
-      console.log(`Message sent in room ${roomId} by user ${userId}`);
     } catch (error) {
       console.error("Send message error:", error);
       socket.emit("error", { message: "Failed to send message" });
@@ -108,18 +121,23 @@ export const sendMessageHandler = (io, socket, connectedUsers) => {
 };
 
 export const typingHandler = (io, socket) => {
-  return ({ roomId, userId, isTyping }) => {
+  return ({ roomId, isTyping }) => {
+    const userId = socket.userId;
+    if (!userId) return;
     socket.to(`room_${roomId}`).emit("typing_indicator", {
       roomId,
       userId,
-      isTyping,
+      isTyping: Boolean(isTyping),
     });
   };
 };
 
 export const markReadHandler = (io, socket) => {
-  return async ({ roomId, userId }) => {
+  return async ({ roomId }) => {
     try {
+      const userId = socket.userId;
+      if (!userId) return;
+
       await chatParticipantRepository.updateLastRead(roomId, userId);
 
       socket.to(`room_${roomId}`).emit("messages_read", {
@@ -127,8 +145,6 @@ export const markReadHandler = (io, socket) => {
         userId,
         timestamp: new Date(),
       });
-
-      console.log(`User ${userId} marked messages as read in room ${roomId}`);
     } catch (error) {
       console.error("Mark read error:", error);
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 export default function Pagination({ currentPage, totalPages, onPageChange }) {
   if (totalPages <= 1) return null;
@@ -15,44 +15,59 @@ export default function Pagination({ currentPage, totalPages, onPageChange }) {
       if (currentPage <= 3) {
         pages.push(1, 2, 3, 4, "...", totalPages);
       } else if (currentPage >= totalPages - 2) {
-        pages.push(1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+        pages.push(
+          1,
+          "...",
+          totalPages - 3,
+          totalPages - 2,
+          totalPages - 1,
+          totalPages
+        );
       } else {
-        pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
+        pages.push(
+          1,
+          "...",
+          currentPage - 1,
+          currentPage,
+          currentPage + 1,
+          "...",
+          totalPages
+        );
       }
     }
     return pages;
   };
 
   return (
-    <div className="flex items-center justify-center gap-1 mt-10">
-      {}
+    <div className="mt-10 flex items-center justify-center gap-1.5">
       <button
+        type="button"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
-        <ChevronLeft className="w-4 h-4" />
-        <span className="hidden sm:inline">Previous</span>
+        <ArrowLeft className="size-3.5" />
+        <span className="hidden sm:inline">Prev</span>
       </button>
 
-      {}
-      <div className="flex items-center gap-1 mx-2">
+      <div className="mx-1 flex items-center gap-1">
         {getPageNumbers().map((page, index) =>
           page === "..." ? (
             <span
               key={`ellipsis-${index}`}
-              className="px-3 py-2 text-sm text-gray-400"
+              className="flex h-9 min-w-[36px] items-center justify-center rounded-[10px] border border-border bg-surface text-[13px] text-ink-muted"
             >
-              •••
+              ...
             </span>
           ) : (
             <button
+              type="button"
               key={page}
               onClick={() => onPageChange(page)}
-              className={`min-w-[40px] h-10 text-sm font-medium rounded-lg transition-all ${
+              className={`h-9 min-w-[36px] rounded-[10px] text-[13px] font-semibold transition-colors cursor-pointer ${
                 page === currentPage
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                  : "text-gray-600 hover:bg-gray-100"
+                  ? "bg-brand text-brand-foreground shadow-xs"
+                  : "border border-border bg-surface text-ink hover:border-brand hover:text-brand"
               }`}
             >
               {page}
@@ -61,14 +76,14 @@ export default function Pagination({ currentPage, totalPages, onPageChange }) {
         )}
       </div>
 
-      {}
       <button
+        type="button"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
         <span className="hidden sm:inline">Next</span>
-        <ChevronRight className="w-4 h-4" />
+        <ArrowRight className="size-3.5" />
       </button>
     </div>
   );

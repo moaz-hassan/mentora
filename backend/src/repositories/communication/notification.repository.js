@@ -26,7 +26,7 @@ class NotificationRepository {
     return await Notification.findOneAndUpdate(
       { _id: id, user_id: userId },
       { $set: { is_read: true } },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
   }
 

@@ -10,7 +10,7 @@ const API_URL = getApiBaseUrl();
 export const getUserProfile = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/users/profile`, { headers });
+    const response = await axios.get(`${API_URL}/api/profile`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -22,7 +22,7 @@ export const updateUserProfile = async (profileData) => {
   try {
     const headers = getAuthHeaders();
     const response = await axios.put(
-      `${API_URL}/api/users/profile`,
+      `${API_URL}/api/profile`,
       profileData,
       { headers }
     );
@@ -63,8 +63,8 @@ export const changePassword = async (currentPassword, newPassword, confirmPasswo
   try {
     const headers = getAuthHeaders();
     const response = await axios.post(
-      `${API_URL}/api/users/change-password`,
-      { currentPassword, newPassword, confirmPassword },
+      `${API_URL}/api/auth/change-password`,
+      { currentPassword, newPassword },
       { headers }
     );
     return response.data;

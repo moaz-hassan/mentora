@@ -1,5 +1,8 @@
 export const errorHandler = (err, req, res, next) => {
-  console.error("Error:", err);
+  // Expected client errors (4xx) are not server incidents — keep the logs clean.
+  if (!err.statusCode || err.statusCode >= 500) {
+    console.error("Error:", err);
+  }
 
   // Mongoose validation error
   if (err.name === "ValidationError") {
@@ -59,6 +62,8 @@ export const errorHandler = (err, req, res, next) => {
       success: false,
       message: err.message,
       code: err.code || "ERROR",
+      ...(err.field ? { field: err.field } : {}),
+      ...(err.errors ? { errors: err.errors } : {}),
     });
   }
 
@@ -75,6 +80,7 @@ export const notFound = (req, res) => {
   res.status(404).json({
     success: false,
     message: `Route ${req.originalUrl} not found`,
+    code: "NOT_FOUND",
   });
 };
 

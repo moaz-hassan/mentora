@@ -97,48 +97,48 @@ export default function CourseSidebar({
 
   return (
     <>
-      <div className="hidden lg:block w-full lg:w-[340px] flex-shrink-0 relative z-20">
-        <div className="sticky top-6 space-y-6">
-          <div className="rounded-2xl overflow-hidden shadow-2xl border border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 backdrop-blur-xl">
+      <div className="relative z-20 hidden w-full shrink-0 lg:block lg:w-[376px]">
+        <div className="sticky top-24 space-y-6">
+          <div className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-[0_12px_32px_rgba(20,45,48,0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             <div
               onClick={handleIntroClick}
-              className="relative aspect-video bg-muted cursor-pointer group border-b border-border"
+              className="group relative aspect-video cursor-pointer border-b border-border bg-[#092D2C]"
             >
               <img
                 src={
                   course.thumbnail_url || "https://via.placeholder.com/400x225"
                 }
                 alt={course.title}
-                className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
               />
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-14 h-14 bg-background/90 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                  <Play className="w-6 h-6 text-foreground fill-current ml-1" />
+                <div className="flex size-14 items-center justify-center rounded-full bg-white/95 shadow-lg transition-transform group-hover:scale-110">
+                  <Play className="ml-1 size-6 fill-current text-[#087F79]" />
                 </div>
               </div>
               <div className="absolute bottom-3 w-full text-center">
-                <span className="text-white text-xs font-bold drop-shadow-md">
+                <span className="rounded-full bg-[#092D2C]/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
                   Preview this course
                 </span>
               </div>
             </div>
 
-            <div className="p-5">
-              <div className="flex items-center gap-3 mb-5">
+            <div className="p-6">
+              <div className="mb-5 flex items-center gap-3">
                 {activeDiscount ? (
                   <>
-                    <span className="text-3xl font-bold text-foreground">
+                    <span className="text-3xl font-semibold text-ink">
                       {formatPrice(activeDiscount.discountedPrice)}
                     </span>
-                    <span className="text-lg text-muted-foreground line-through font-normal">
+                    <span className="text-lg font-normal text-ink-muted line-through">
                       {formatPrice(activeDiscount.originalPrice)}
                     </span>
-                    <span className="text-xs font-bold text-destructive bg-destructive/10 px-2 py-1 rounded ml-auto">
+                    <span className="ml-auto rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand">
                       {activeDiscount.value}% OFF
                     </span>
                   </>
                 ) : (
-                  <span className="text-3xl font-bold text-foreground">
+                  <span className="text-3xl font-semibold text-ink">
                     {formatPrice(course.price)}
                   </span>
                 )}
@@ -151,54 +151,54 @@ export default function CourseSidebar({
                 onEnrollSuccess={onEnrollSuccess}
                 className="mb-3"
               />
-              <p className="text-xs text-center text-muted-foreground mb-6">
+              <p className="mb-6 text-center text-xs text-ink-muted">
                 30-Day Money-Back Guarantee
               </p>
 
               <div className="space-y-3">
-                <h4 className="text-sm font-bold text-foreground">
+                <h4 className="text-sm font-semibold text-ink">
                   This course includes:
                 </h4>
-                <ul className="text-sm text-muted-foreground space-y-2.5">
+                <ul className="space-y-2.5 text-sm text-ink-muted">
                   <li className="flex items-center gap-3">
-                    <PlayCircle className="w-4 h-4 text-muted-foreground" />
+                    <PlayCircle className="size-4 text-brand" />
                     <span>{formatDuration(totalDuration)} on-demand video</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-muted-foreground" />
+                    <FileText className="size-4 text-brand" />
                     <span>
                       {course.total_resources || 0} downloadable resources
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Infinity className="w-4 h-4 text-muted-foreground" />
+                    <Infinity className="size-4 text-brand" />
                     <span>Full lifetime access</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Smartphone className="w-4 h-4 text-muted-foreground" />
+                    <Smartphone className="size-4 text-brand" />
                     <span>Access on mobile and TV</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Award className="w-4 h-4 text-muted-foreground" />
-                    <span>Certificate of completion</span>
+                    <Award className="size-4 text-brand" />
+                    <span>Verified QR certificate of completion</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="flex justify-between items-center mt-6 pt-4 border-t border-border">
-                <button 
+              <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
+                <button
                   onClick={handleShare}
-                  className="text-xs font-semibold text-foreground underline hover:text-primary"
+                  className="text-xs font-semibold text-ink underline hover:text-brand"
                 >
                   Share
                 </button>
-                <button 
+                <button
                   onClick={handleGiftCourse}
-                  className="text-xs font-semibold text-foreground underline hover:text-primary"
+                  className="text-xs font-semibold text-ink underline hover:text-brand"
                 >
                   Gift this course
                 </button>
-                <button className="text-xs font-semibold text-foreground underline hover:text-primary">
+                <button className="text-xs font-semibold text-ink underline hover:text-brand">
                   Apply Coupon
                 </button>
               </div>

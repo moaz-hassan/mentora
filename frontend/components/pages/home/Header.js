@@ -2,251 +2,251 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, LogOut, Menu, X, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, X, Loader2, LogOut } from "lucide-react";
 import useAuthStore from "@/store/authStore";
-import { useRouter } from "next/navigation";
 import UserDropdownMenu from "./UserDropDownMenu";
-import { useIsMobile } from "@/hooks/use-mobile";
-import Image from "next/image";
-import logo from "@/app/icon.png";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import NotificationBell from "@/components/common/NotificationBell";
 
-
 export default function Header() {
   const { isAuthenticated, user, clearAuth, isLoading } = useAuthStore();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const router = useRouter();
-  const isMobile = useIsMobile();
-
+  const pathname = usePathname();
 
   useEffect(() => {
-    
-    const timer = setTimeout(() => {
-      setIsInitializing(false);
-    }, 100);
-
+    const timer = setTimeout(() => setIsInitializing(false), 100);
     return () => clearTimeout(timer);
   }, []);
 
-  const handleLogout = async () => {
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const handleLogout = () => {
     clearAuth();
     router.push("/");
   };
 
-  const handleSearchSubmit = (e) => {
-    if (e.key === "Enter" && searchQuery.trim()) {
-      router.push(`/courses?search=${encodeURIComponent(searchQuery.trim())}`);
-    }
+  const showLoader = isInitializing || isLoading;
+  const teachHref =
+    isAuthenticated && user?.role === "instructor"
+      ? "/dashboard/instructor"
+      : "/become-instructor";
+
+  const navItems = [
+    { label: "Courses", href: "/courses" },
+    { label: "Paths", href: "/#skill-paths" },
+    { label: "Teach", href: teachHref },
+    { label: "About", href: "/about" },
+    { label: "Help", href: "/help" },
+  ];
+
+  const isActive = (href) => {
+    if (href.startsWith("/#")) return false;
+    return pathname === href || pathname?.startsWith(`${href}/`);
   };
 
-  
-  const showLoader = isInitializing || isLoading;
-
   return (
-    <header className="bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 border-b border-border shadow-sm">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          <div className="flex items-center space-x-12">
-            <Link href="/" className="flex items-center">
-              <div className="w-10 h-10">
-                <Image
-                  src={logo}
-                  alt="Logo"
-                  width={20}
-                  height={20}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <span className="mt-2 text-2xl font-bold text-foreground">
-                Mentora
-              </span>
-            </Link>
-
-            <nav className="mt-2 hidden md:flex space-x-8">
-              
-              <Link
-                href="/courses"
-                className="text-muted-foreground hover:text-foreground transition-colors font-medium"
-              >
-                Courses
-              </Link>
-              <Link
-                href="/help"
-                className="text-muted-foreground hover:text-foreground transition-colors font-medium"
-              >
-                Help
-              </Link>
-            </nav>
+    <header
+      className={`sticky z-50 w-full transition-all duration-300 ease-out ${
+        isScrolled
+          ? "top-3 px-3 sm:px-6 pointer-events-none"
+          : "top-0 px-0 border-b border-border/80 bg-canvas/90 backdrop-blur-md"
+      }`}
+    >
+      {/* Full-width sleek bar at top → MacBook/macOS narrow rounded-full liquid-glass pill on scroll */}
+      <div
+        className={`pointer-events-auto mx-auto flex items-center justify-between gap-3 transition-all duration-300 ease-out ${
+          isScrolled
+            ? "h-[52px] max-w-[780px] rounded-full border border-white/85 bg-white/75 px-3.5 sm:px-4 shadow-[0_14px_38px_-8px_rgba(20,45,48,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] ring-1 ring-ink/10 backdrop-blur-2xl dark:border-white/15 dark:bg-[#101C20]/78 dark:ring-brand/20 dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(102,217,198,0.14)]"
+            : "h-[64px] max-w-[1280px] rounded-none border-transparent bg-transparent px-6 shadow-none"
+        }`}
+      >
+        {/* Left: Mentora Brand */}
+        <Link
+          href="/"
+          className="flex items-center gap-2 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <div
+            className={`flex items-center justify-center rounded-full bg-brand text-brand-foreground shadow-sm transition-all duration-300 ${
+              isScrolled ? "size-7" : "size-8"
+            }`}
+          >
+            <span className="text-[13px] font-bold leading-none">m⌁</span>
           </div>
+          <span
+            className={`font-editorial-serif font-semibold tracking-tight text-ink transition-all duration-300 ${
+              isScrolled ? "text-[19px] leading-none" : "text-[22px] leading-none"
+            }`}
+          >
+            Mentora
+          </span>
+        </Link>
 
-          <div className="hidden lg:flex items-center space-x-6">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search for courses, instructors..."
-                className="pl-10 w-80 bg-muted/50 border-border focus:bg-background transition-colors text-foreground"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={handleSearchSubmit}
-              />
-            </div>
-          </div>
+        {/* Center: Clean Navigation Links */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-1 font-editorial-mono text-[13px] font-semibold tracking-[0.1px]"
+        >
+          {navItems.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={`rounded-full px-3 py-1.5 transition-colors ${
+                  active
+                    ? "bg-brand-tint text-brand"
+                    : "text-ink-muted hover:bg-brand-tint/60 hover:text-brand"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
 
-          <div className="flex items-center space-x-4">
-            {/* Theme Toggle */}
-            <ThemeToggle />
+        {/* Right: Direct Theme Toggle + Notifications + Auth */}
+        <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle />
 
-            {/* Notification Bell - only for authenticated users (not admin) */}
-            {!showLoader && isAuthenticated && user?.role !== "admin" && (
-              <NotificationBell />
-            )}
-
-            {!isMobile && (
-              <>
-                {showLoader ? (
-                  <div className="flex items-center justify-center w-[180px]">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  </div>
-                ) : !isAuthenticated ? (
-                  <div className="flex items-center space-x-4">
-                    <Link href="/login">
-                      <Button
-                        variant="ghost"
-                        className="font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        Login
-                      </Button>
-                    </Link>
-                    <Link href="/sign-up">
-                      <Button
-                        variant="default"
-                        className="font-medium cursor-pointer"
-                      >
-                        Sign Up
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <UserDropdownMenu
-                    userName={user?.first_name + " " + user?.last_name}
-                    userRole={user?.role}
-                    userAvatarUrl={user?.Profile?.avatar_url}
-                    onLogout={handleLogout}
-                  />
-                )}
-              </>
-            )}
-
-
-
-          {isMobile && (
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden p-2 text-foreground"
-            >
-              {isMobileMenuOpen ? (
-                <X className="h-6 w-6" />
-              ) : (
-                <Menu className="h-6 w-6" />
-              )}
-            </button>
+          {!showLoader && isAuthenticated && user?.role !== "admin" && (
+            <NotificationBell />
           )}
+
+          <div className="hidden md:flex items-center gap-1.5">
+            {showLoader ? (
+              <div className="flex w-[112px] items-center justify-center">
+                <Loader2 className="size-4 animate-spin text-ink-muted" />
+              </div>
+            ) : !isAuthenticated ? (
+              <>
+                <Link
+                  href="/login"
+                  className={`font-editorial-mono flex items-center justify-center rounded-full text-[13px] font-semibold text-ink transition-colors hover:bg-brand-tint/60 hover:text-brand ${
+                    isScrolled ? "h-8 px-3.5" : "h-9 px-4"
+                  }`}
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/sign-up"
+                  className={`font-editorial-mono flex items-center justify-center rounded-full bg-brand text-[13px] font-semibold text-brand-foreground shadow-sm transition-colors hover:bg-brand-hover ${
+                    isScrolled ? "h-8 px-4" : "h-9 px-4.5"
+                  }`}
+                >
+                  Join free
+                </Link>
+              </>
+            ) : (
+              <UserDropdownMenu
+                userName={`${user?.first_name || ""} ${user?.last_name || ""}`.trim()}
+                userRole={user?.role}
+                userAvatarUrl={
+                  user?.profile?.avatar_url || user?.Profile?.avatar_url
+                }
+                onLogout={handleLogout}
+              />
+            )}
+          </div>
+
+          {/* Mobile Menu Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={isMobileMenuOpen}
+            className="flex md:hidden size-8 items-center justify-center rounded-full border border-border bg-surface text-ink hover:border-brand hover:text-brand cursor-pointer"
+          >
+            {isMobileMenuOpen ? (
+              <X className="size-4" />
+            ) : (
+              <Menu className="size-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Glass Drawer */}
+      {isMobileMenuOpen && (
+        <div
+          className={`pointer-events-auto md:hidden mx-auto mt-2 max-w-[780px] rounded-[22px] border border-border bg-surface/95 p-4 shadow-xl backdrop-blur-2xl space-y-3 ${
+            isScrolled ? "" : "mx-4"
+          }`}
+        >
+          <nav className="flex flex-col gap-1 font-editorial-mono text-[14px] font-semibold text-ink">
+            {isAuthenticated && user && (
+              <Link
+                href={
+                  user.role === "admin" || user.role === "instructor"
+                    ? `/dashboard/${user.role}`
+                    : "/enrollments"
+                }
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 text-brand bg-brand-tint/50"
+              >
+                {user.role === "admin" || user.role === "instructor"
+                  ? "Dashboard"
+                  : "My Learning"}
+              </Link>
+            )}
+
+            {navItems.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 hover:bg-brand-tint/60 hover:text-brand"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="border-t border-border pt-3">
+            {!isAuthenticated ? (
+              <div className="flex gap-2 font-editorial-mono">
+                <Link
+                  href="/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex h-9 w-full items-center justify-center rounded-full border border-border bg-surface text-[13.5px] font-semibold text-ink hover:border-brand hover:text-brand"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/sign-up"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex h-9 w-full items-center justify-center rounded-full bg-brand text-[13.5px] font-semibold text-brand-foreground hover:bg-brand-hover"
+                >
+                  Join free
+                </Link>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="font-editorial-mono flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] font-semibold text-brand-danger hover:bg-brand-danger/10 cursor-pointer"
+              >
+                <LogOut className="size-4" />
+                Log out
+              </button>
+            )}
           </div>
         </div>
-
-
-        {isMobileMenuOpen && (
-          <div className="md:hidden pb-4 border-t border-gray-200 dark:border-neutral-800">
-            <nav className="flex flex-col space-y-3 pt-4">
-              {isAuthenticated && user && (
-                <>
-                  {user.role === "admin" || user.role === "instructor" ? (
-                    <Link
-                      href={`/dashboard/${user.role}`}
-                      className="text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white font-medium px-2 py-2"
-                    >
-                      Dashboard
-                    </Link>
-                  ) : user.role === "student" ? (
-                    <>
-                      <Link
-                        href="/profile"
-                        className="text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white font-medium px-2 py-2"
-                      >
-                        Profile
-                      </Link>
-                      <Link
-                        href="/enrollments"
-                        className="text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white font-medium px-2 py-2"
-                      >
-                        My courses
-                      </Link>
-                    </>
-                  ) : null}
-                </>
-              )}
-              <Link
-                href="/courses"
-                className="text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white font-medium px-2 py-2"
-              >
-                Courses
-              </Link>
-              <Link
-                href="/about"
-                className="text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white font-medium px-2 py-2"
-              >
-                About
-              </Link>
-              <Link
-                href="/help"
-                className="text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white font-medium px-2 py-2"
-              >
-                Help
-              </Link>
-              
-              {showLoader ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : !isAuthenticated ? (
-                <div className="flex flex-col space-y-2">
-                  <Link href="/login">
-                    <Button
-                      variant="ghost"
-                      className="text-center w-full font-medium text-muted-foreground bg-neutral-50 cursor-pointer"
-                    >
-                      Login
-                    </Button>
-                  </Link>
-                  <Link href="/sign-up">
-                    <Button
-                      variant="default"
-                      className="text-center w-full font-medium text-white cursor-pointer"
-                    >
-                      Sign Up
-                    </Button>
-                  </Link>
-                </div>
-              ) : (
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start text-red-600"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="h-5 w-5 mr-2" />
-                  Logout
-                </Button>
-              )}
-            </nav>
-          </div>
-        )}
-      </div>
+      )}
     </header>
   );
 }

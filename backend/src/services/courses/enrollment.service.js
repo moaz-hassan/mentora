@@ -22,12 +22,23 @@ export const checkEnrollment = async (courseId, studentId) => {
   return !!enrollment;
 };
 
-export const getEnrollmentById = async (enrollmentId) => {
+export const getEnrollmentById = async (enrollmentId, requester = null) => {
   const enrollment = await enrollmentRepository.findById(enrollmentId);
 
   if (!enrollment) {
     const error = new Error("Enrollment not found");
     error.statusCode = 404;
+    throw error;
+  }
+
+  if (
+    requester &&
+    requester.role !== "admin" &&
+    String(enrollment.student_id) !== String(requester.id)
+  ) {
+    const error = new Error("You are not authorized to access this enrollment");
+    error.statusCode = 403;
+    error.code = "FORBIDDEN";
     throw error;
   }
 
@@ -57,15 +68,36 @@ export const getEnrollmentById = async (enrollmentId) => {
   return enrollmentData;
 };
 
-export const createEnrollment = async (course_id, studentId) => {
-  const course = await Course.findById(course_id)
-    .populate("Instructor", "id first_name last_name")
-    .exec();
+export const createEnrollment = async (course_id, studentId, { bypassPaywall = false } = {}) => {
+  const course = await courseRepository.findById(course_id);
 
   if (!course) {
     const error = new Error("Course not found");
     error.statusCode = 404;
     throw error;
+  }
+
+  const effectivePrice =
+    course.have_discount && course.discount_price != null
+      ? Number(course.discount_price)
+      : Number(course.price || 0);
+
+  if (!bypassPaywall && effectivePrice > 0) {
+    const { default: paymentRepository } = await import(
+      "../../repositories/payments/payment.repository.js"
+    );
+    const completedPayment = await paymentRepository.findOne({
+      user_id: studentId,
+      course_id,
+      status: "completed",
+    });
+
+    if (!completedPayment) {
+      const error = new Error("Payment is required before enrolling in this paid course");
+      error.statusCode = 402;
+      error.code = "PAYMENT_REQUIRED";
+      throw error;
+    }
   }
 
   const existingEnrollment = await enrollmentRepository.findByStudentAndCourse(studentId, course_id);
@@ -76,7 +108,7 @@ export const createEnrollment = async (course_id, studentId) => {
     throw error;
   }
 
-  const student = await User.findById(studentId).select("first_name last_name email").exec();
+  const student = await userRepository.findById(studentId);
 
   const enrollment = await enrollmentRepository.create({
     student_id: studentId,

@@ -1,7 +1,13 @@
 import * as authService from "../../services/auth/auth.service.js";
+
+const ctxOf = (req) => ({
+  ip: req.ip,
+  userAgent: req.get("user-agent") || "",
+});
+
 export const register = async (req, res, next) => {
   try {
-    await authService.registerUser(req.body);
+    await authService.registerUser(req.body, ctxOf(req));
 
     res.status(201).json({
       success: true,
@@ -16,7 +22,7 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const result = await authService.loginUser(email, password);
+    const result = await authService.loginUser(email, password, ctxOf(req));
 
     res.status(200).json({
       success: true,
@@ -31,11 +37,25 @@ export const login = async (req, res, next) => {
 export const verifyEmail = async (req, res, next) => {
   try {
     const { email, token } = req.body;
-    await authService.verifyEmail(email, token);
+    const result = await authService.verifyEmail(email, token, ctxOf(req));
 
     res.status(200).json({
       success: true,
-      message: "Email verified successfully",
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerification = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const result = await authService.resendVerificationEmail(email, ctxOf(req));
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
     });
   } catch (error) {
     next(error);
@@ -45,10 +65,11 @@ export const verifyEmail = async (req, res, next) => {
 export const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    await authService.forgotPassword(email);
+    const result = await authService.forgotPassword(email, ctxOf(req));
+
     res.status(200).json({
       success: true,
-      message: "Password reset email sent, check your email",
+      message: result.message,
     });
   } catch (error) {
     next(error);
@@ -58,10 +79,11 @@ export const forgotPassword = async (req, res, next) => {
 export const resetPassword = async (req, res, next) => {
   try {
     const { email, token, newPassword } = req.body;
-    await authService.resetPassword(email, token, newPassword);    
+    const result = await authService.resetPassword(email, token, newPassword, ctxOf(req));
+
     res.status(200).json({
       success: true,
-      message: "Password has been reset successfully, you can now login",
+      message: result.message,
     });
   } catch (error) {
     next(error);
@@ -71,26 +93,9 @@ export const resetPassword = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     const user = await authService.getCurrentUser(req.user.id);
+
     res.status(200).json({
       success: true,
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
-export const updateProfile = async (req, res, next) => {
-  try {
-    
-    const userService = await import("../../services/users/user.service.js");
-    
-    const user = await userService.updateUserProfile(req.user.id, req.body);
-    
-    res.status(200).json({
-      success: true,
-      message: "Profile updated successfully",
       data: user,
     });
   } catch (error) {
@@ -101,22 +106,29 @@ export const updateProfile = async (req, res, next) => {
 export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    await authService.changePassword(req.user.id, currentPassword, newPassword);
+    const result = await authService.changePassword(
+      req.user.id,
+      currentPassword,
+      newPassword,
+      ctxOf(req)
+    );
+
     res.status(200).json({
       success: true,
-      message: "Password changed successfully",
+      message: result.message,
     });
   } catch (error) {
     next(error);
   }
 };
 
-export const resendVerificationEmail = async (req, res, next) => {
+export const logoutAll = async (req, res, next) => {
   try {
-    await authService.resendVerificationEmail(req.user.id);
+    const result = await authService.logoutAll(req.user.id, ctxOf(req));
+
     res.status(200).json({
       success: true,
-      message: "Verification email sent successfully",
+      message: result.message,
     });
   } catch (error) {
     next(error);

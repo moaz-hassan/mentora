@@ -3,7 +3,6 @@ import { v4 as uuidv4 } from "uuid";
 
 const profileSchema = new mongoose.Schema(
   {
-    _id: { type: String, default: () => uuidv4() },
     bio: { type: String, default: "" },
     avatar_url: { type: String, default: "" },
     headline: { type: String, default: "" },
@@ -11,6 +10,14 @@ const profileSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+  },
+  { _id: false }
+);
+
+const securitySchema = new mongoose.Schema(
+  {
+    failed_logins: { type: Number, default: 0 },
+    locked_until: { type: Date, default: null },
   },
   { _id: false }
 );
@@ -58,6 +65,22 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // Soft-delete marker (DP-08). Financial records are never removed with the user.
+    deleted_at: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    // Incremented on credential/role/status events to revoke all issued JWTs (DP-04).
+    token_version: {
+      type: Number,
+      default: 0,
+    },
+    // Per-email login backoff state (DP-10). Internal only, never serialized.
+    security: {
+      type: securitySchema,
+      default: () => ({}),
+    },
     profile: {
       type: profileSchema,
       default: () => ({}),
@@ -71,6 +94,8 @@ const userSchema = new mongoose.Schema(
       transform: (doc, ret) => {
         ret.id = ret._id;
         delete ret.__v;
+        delete ret.password;
+        delete ret.security;
         return ret;
       },
     },
@@ -79,6 +104,8 @@ const userSchema = new mongoose.Schema(
       transform: (doc, ret) => {
         ret.id = ret._id;
         delete ret.__v;
+        delete ret.password;
+        delete ret.security;
         return ret;
       },
     },

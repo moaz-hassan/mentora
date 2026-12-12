@@ -13,27 +13,45 @@ class ChatRoomRepository {
     return await ChatRoom.findOne(filter).exec();
   }
 
-  async create(data) {
+  async create(data, { session } = {}) {
+    if (session) {
+      const [created] = await ChatRoom.create([data], { session });
+      return created;
+    }
     return await ChatRoom.create(data);
   }
 
-  async updateById(id, updateData) {
-    return await ChatRoom.findByIdAndUpdate(id, { $set: updateData }, { new: true }).exec();
+  async updateById(id, updateData, { session } = {}) {
+    return await ChatRoom.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { returnDocument: "after", runValidators: true, session }
+    ).exec();
   }
 }
 
 class ChatMessageRepository {
-  async create(data) {
+  async create(data, { session } = {}) {
+    if (session) {
+      const [created] = await ChatMessage.create([data], { session });
+      return created;
+    }
     return await ChatMessage.create(data);
   }
 
   async findByRoomId(roomId, options = {}) {
-    const { skip = 0, limit = 50, sort = { createdAt: -1 } } = options;
-    return await ChatMessage.find({ room_id: roomId })
+    const { skip = 0, limit = 50, sort = { createdAt: -1 }, before = null } = options;
+    const filter = { room_id: roomId };
+    if (before) {
+      filter.createdAt = { $lt: new Date(before) };
+    }
+    const query = ChatMessage.find(filter)
       .sort(sort)
-      .skip(skip)
-      .limit(limit)
-      .exec();
+      .limit(Math.min(limit, 100));
+    if (!before && skip > 0) {
+      query.skip(skip);
+    }
+    return await query.exec();
   }
 }
 
@@ -42,17 +60,23 @@ class ChatParticipantRepository {
     return await ChatParticipant.findOne(filter).exec();
   }
 
-  async findByRoom(roomId) {
-    return await ChatParticipant.find({ room_id: roomId }).exec();
+  async findByRoom(roomId, { limit = 200 } = {}) {
+    return await ChatParticipant.find({ room_id: roomId }).limit(limit).exec();
   }
 
-  async findByUser(userId) {
+  async findByUser(userId, { limit = 200 } = {}) {
     return await ChatParticipant.find({ user_id: userId })
       .select("room_id user_id")
+      .limit(limit)
+      .lean()
       .exec();
   }
 
-  async create(data) {
+  async create(data, { session } = {}) {
+    if (session) {
+      const [created] = await ChatParticipant.create([data], { session });
+      return created;
+    }
     return await ChatParticipant.create(data);
   }
 
@@ -60,7 +84,7 @@ class ChatParticipantRepository {
     return await ChatParticipant.findOneAndUpdate(
       { room_id: roomId, user_id: userId },
       { $set: { last_read_at: new Date() } },
-      { new: true }
+      { returnDocument: "after", runValidators: true }
     ).exec();
   }
 }
