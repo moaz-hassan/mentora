@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import {
   CheckCircle,
   XCircle,
@@ -8,120 +7,31 @@ import {
   Calendar,
   User,
   BookOpen,
-  Clock,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
+import { AdminRagReviewBriefCard } from "@/components/admin/rag/AdminRagBriefCard";
+import { useAdminPendingCourses } from "@/hooks/admin/useAdminCourses";
+import { formatDate } from "@/lib/utils/formatters";
 
 export default function PendingCoursesPage() {
-  const [courses, setCourses] = useState([]);
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-  const [action, setAction] = useState(null);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchPendingCourses();
-  }, []);
-
-  const fetchPendingCourses = async () => {
-    try {
-      
-      
-      
-
-      const mockCourses = [
-        {
-          id: "1",
-          title: "Advanced React Patterns",
-          description: "Learn advanced React patterns and best practices...",
-          instructor: {
-            id: "inst-1",
-            name: "John Doe",
-            email: "john@example.com",
-          },
-          category: "Web Development",
-          level: "advanced",
-          price: 49.99,
-          thumbnail_url: "https://via.placeholder.com/300x169",
-          submitted_for_review_at: new Date(Date.now() - 86400000).toISOString(),
-          chapters_count: 8,
-          lessons_count: 45,
-        },
-        {
-          id: "2",
-          title: "Python for Data Science",
-          description: "Complete guide to data science with Python...",
-          instructor: {
-            id: "inst-2",
-            name: "Jane Smith",
-            email: "jane@example.com",
-          },
-          category: "Data Science",
-          level: "intermediate",
-          price: 59.99,
-          thumbnail_url: "https://via.placeholder.com/300x169",
-          submitted_for_review_at: new Date(Date.now() - 172800000).toISOString(),
-          chapters_count: 10,
-          lessons_count: 60,
-        },
-      ];
-
-      setCourses(mockCourses);
-      setLoading(false);
-    } catch (error) {
-      console.error("Error fetching pending courses:", error);
-      setLoading(false);
-    }
-  };
-
-  const handleApprove = async (courseId) => {
-    try {
-      
-      
-
-      setCourses((prev) => prev.filter((c) => c.id !== courseId));
-      setShowModal(false);
-      setSelectedCourse(null);
-    } catch (error) {
-      console.error("Error approving course:", error);
-    }
-  };
-
-  const handleReject = async (courseId) => {
-    if (rejectionReason.length < 10) {
-      alert("Rejection reason must be at least 10 characters");
-      return;
-    }
-
-    try {
-      
-      
-      
-      
-      
-
-      setCourses((prev) => prev.filter((c) => c.id !== courseId));
-      setShowModal(false);
-      setSelectedCourse(null);
-      setRejectionReason("");
-    } catch (error) {
-      console.error("Error rejecting course:", error);
-    }
-  };
-
-  const openModal = (course, actionType) => {
-    setSelectedCourse(course);
-    setAction(actionType);
-    setShowModal(true);
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
+  const {
+    courses,
+    selectedCourse,
+    showModal,
+    action,
+    rejectionReason,
+    setRejectionReason,
+    loading,
+    aiBriefs,
+    loadingBriefId,
+    handleRequestAiBrief,
+    dismissAiBrief,
+    handleApprove,
+    handleReject,
+    openModal,
+    closeModal,
+  } = useAdminPendingCourses();
 
   if (loading) {
     return (
@@ -133,7 +43,6 @@ export default function PendingCoursesPage() {
 
   return (
     <div className="space-y-6">
-      {}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Pending Courses</h1>
         <p className="mt-2 text-gray-600">
@@ -141,7 +50,6 @@ export default function PendingCoursesPage() {
         </p>
       </div>
 
-      {}
       {courses.length === 0 ? (
         <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
           <CheckCircle className="w-16 h-16 mx-auto text-green-500 mb-4" />
@@ -160,14 +68,12 @@ export default function PendingCoursesPage() {
               className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
             >
               <div className="flex gap-6">
-                {}
                 <img
-                  src={course.thumbnail_url}
+                  src={course.thumbnail_url || "https://via.placeholder.com/300x169"}
                   alt={course.title}
                   className="w-48 h-32 object-cover rounded-lg flex-shrink-0"
                 />
 
-                {}
                 <div className="flex-1">
                   <div className="flex items-start justify-between mb-3">
                     <div>
@@ -183,19 +89,24 @@ export default function PendingCoursesPage() {
                     </span>
                   </div>
 
-                  {}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                     <div className="flex items-center text-sm text-gray-600">
                       <User className="w-4 h-4 mr-2" />
-                      {course.instructor.name}
+                      {course.Instructor?.first_name
+                        ? `${course.Instructor.first_name} ${course.Instructor.last_name || ""}`
+                        : course.instructor?.name || "Instructor"}
                     </div>
                     <div className="flex items-center text-sm text-gray-600">
                       <BookOpen className="w-4 h-4 mr-2" />
-                      {course.chapters_count} chapters, {course.lessons_count} lessons
+                      {course.Chapters?.length ?? course.chapters_count ?? 0} chapters,{" "}
+                      {course.Chapters?.reduce((acc, ch) => acc + (ch.Lessons?.length || 0), 0) ??
+                        course.lessons_count ??
+                        0}{" "}
+                      lessons
                     </div>
                     <div className="flex items-center text-sm text-gray-600">
                       <Calendar className="w-4 h-4 mr-2" />
-                      {formatDate(course.submitted_for_review_at)}
+                      {formatDate(course.submitted_for_review_at || course.createdAt)}
                     </div>
                     <div className="flex items-center text-sm text-gray-600">
                       <span className="font-semibold">${course.price}</span>
@@ -204,7 +115,6 @@ export default function PendingCoursesPage() {
                     </div>
                   </div>
 
-                  {}
                   <div className="flex items-center space-x-3">
                     <button
                       onClick={() => window.open(`/courses/${course.id}`, "_blank")}
@@ -221,6 +131,18 @@ export default function PendingCoursesPage() {
                       Approve
                     </button>
                     <button
+                      onClick={() => handleRequestAiBrief(course.id)}
+                      disabled={loadingBriefId === course.id}
+                      className="flex items-center px-4 py-2 border border-brand/30 bg-brand-tint/60 text-brand rounded-lg hover:bg-brand hover:text-brand-foreground transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingBriefId === course.id ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-4 h-4 mr-2" />
+                      )}
+                      {loadingBriefId === course.id ? "Analyzing..." : "AI Review Brief"}
+                    </button>
+                    <button
                       onClick={() => openModal(course, "reject")}
                       className="flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                     >
@@ -228,6 +150,12 @@ export default function PendingCoursesPage() {
                       Reject
                     </button>
                   </div>
+                  {aiBriefs[course.id] && (
+                    <AdminRagReviewBriefCard
+                      brief={aiBriefs[course.id]}
+                      onClose={() => dismissAiBrief(course.id)}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -235,7 +163,6 @@ export default function PendingCoursesPage() {
         </div>
       )}
 
-      {}
       {showModal && selectedCourse && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg max-w-md w-full p-6">
@@ -269,11 +196,7 @@ export default function PendingCoursesPage() {
 
             <div className="flex items-center justify-end space-x-3">
               <button
-                onClick={() => {
-                  setShowModal(false);
-                  setSelectedCourse(null);
-                  setRejectionReason("");
-                }}
+                onClick={closeModal}
                 className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
               >
                 Cancel

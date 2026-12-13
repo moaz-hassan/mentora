@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,49 +12,18 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Gift, Loader2, Mail, MessageSquare } from "lucide-react";
-import { giftCourse } from "@/lib/apiCalls/enrollments/giftCourse.apiCall";
-import { toast } from "sonner";
+import { useGiftCourseModal } from "@/hooks/modals/useActionModals";
 
 export default function GiftCourseModal({ isOpen, onClose, courseId, courseTitle }) {
-  const [recipientEmail, setRecipientEmail] = useState("");
-  const [personalMessage, setPersonalMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!recipientEmail.trim()) {
-      toast.error("Please enter recipient's email");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const response = await giftCourse(courseId, recipientEmail, personalMessage);
-      
-      if (response.success) {
-        toast.success(response.message || "Course gifted successfully!");
-        setRecipientEmail("");
-        setPersonalMessage("");
-        onClose();
-      } else {
-        toast.error(response.message || "Failed to gift course");
-      }
-    } catch (error) {
-      console.error("Error gifting course:", error);
-      toast.error("An error occurred while gifting the course");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleClose = () => {
-    if (!loading) {
-      setRecipientEmail("");
-      setPersonalMessage("");
-      onClose();
-    }
-  };
+  const {
+    recipientEmail,
+    setRecipientEmail,
+    personalMessage,
+    setPersonalMessage,
+    loading,
+    handleSubmit,
+    handleClose,
+  } = useGiftCourseModal({ courseId, onClose });
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>

@@ -1,123 +1,36 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
 import { Bell, Check, CheckCheck, Trash2, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  getNotifications,
-  markNotificationAsRead,
-  markAllNotificationsAsRead,
-  deleteNotification,
-} from "@/lib/apiCalls/notifications/notifications.apiCall";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
+import { useNotificationCenter } from "@/hooks/notifications/useNotificationCenter";
+
+const BELL_ICONS = {
+  course_update: "📚",
+  enrollment: "🎓",
+  certificate: "🏆",
+  message: "💬",
+  payment: "💳",
+  announcement: "📢",
+};
+
+const getNotificationIcon = (type) => BELL_ICONS[type] || "🔔";
 
 export default function NotificationBell() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const dropdownRef = useRef(null);
-
-  // Fetch notifications
-  const fetchNotifications = async (pageNum = 1, append = false) => {
-    setIsLoading(true);
-    try {
-      const response = await getNotifications(pageNum, 10);
-      if (response.success) {
-        const newNotifications = response.data?.notifications || [];
-        setNotifications(prev => 
-          append ? [...prev, ...newNotifications] : newNotifications
-        );
-        setUnreadCount(response.data?.unreadCount || 0);
-        setHasMore(newNotifications.length === 10);
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Initial fetch and polling
-  useEffect(() => {
-    fetchNotifications();
-    
-    // Poll for new notifications every 30 seconds
-    const interval = setInterval(() => {
-      fetchNotifications();
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Click outside to close
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleMarkAsRead = async (id) => {
-    const response = await markNotificationAsRead(id);
-    if (response.success) {
-      setNotifications(prev =>
-        prev.map(n => (n.id === id ? { ...n, is_read: true } : n))
-      );
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    }
-  };
-
-  const handleMarkAllAsRead = async () => {
-    const response = await markAllNotificationsAsRead();
-    if (response.success) {
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-      setUnreadCount(0);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    const response = await deleteNotification(id);
-    if (response.success) {
-      const notification = notifications.find(n => n.id === id);
-      setNotifications(prev => prev.filter(n => n.id !== id));
-      if (!notification?.is_read) {
-        setUnreadCount(prev => Math.max(0, prev - 1));
-      }
-    }
-  };
-
-  const loadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    fetchNotifications(nextPage, true);
-  };
-
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case "course_update":
-        return "📚";
-      case "enrollment":
-        return "🎓";
-      case "certificate":
-        return "🏆";
-      case "message":
-        return "💬";
-      case "payment":
-        return "💳";
-      case "announcement":
-        return "📢";
-      default:
-        return "🔔";
-    }
-  };
+  const {
+    isOpen,
+    setIsOpen,
+    dropdownRef,
+    notifications,
+    unreadCount,
+    isLoading,
+    hasMore,
+    handleMarkAsRead,
+    handleMarkAllAsRead,
+    handleDelete,
+    loadMore,
+  } = useNotificationCenter({ pageSize: 10, pollMs: 30000 });
 
   return (
     <div className="relative" ref={dropdownRef}>

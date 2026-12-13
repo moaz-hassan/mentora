@@ -1,243 +1,390 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { MessageCircle, X, Minimize2, Maximize2, Send, Sparkles } from "lucide-react";
-import chat from "@/lib/apiCalls/ai/chat.apiCall";
+import Link from "next/link";
+import {
+  Sparkles,
+  X,
+  Send,
+  RotateCcw,
+  Star,
+  ArrowRight,
+  ThumbsUp,
+  ThumbsDown,
+  BookOpen,
+} from "lucide-react";
+import { useFloatingAdvisor } from "@/hooks/ai/useFloatingAdvisor";
+
+const STARTER_PROMPTS = [
+  "Recommend a beginner web development course",
+  "How do verified certificates work on Mentora?",
+  "Show me free courses I can start today",
+  "How do I become an instructor?",
+];
+
+function formatCoursePrice(course) {
+  const base = Number(course.price) || 0;
+  if (base <= 0) return "Free";
+  if (course.have_discount && course.discount_value) {
+    const disc =
+      course.discount_type === "percentage"
+        ? Math.max(0, base * (1 - Number(course.discount_value) / 100))
+        : Math.max(0, base - Number(course.discount_value));
+    return disc <= 0 ? "Free" : `$${disc.toFixed(2)}`;
+  }
+  return `$${base.toFixed(2)}`;
+}
+
+function renderInlineFormatted(text, onNavigate) {
+  // Parse markdown links [Label](/path), **bold**, and bare internal paths like /help or /about
+  const tokenRegex =
+    /(\[[^\]]+\]\((?:\/[^\s)]+|https?:\/\/[^\s)]+)\)|\*\*[^*]+\*\*|`?\/(?:courses(?:\/[a-zA-Z0-9_-]+)?|help|about|become-instructor|enrollments|profile|chats|notifications|login|sign-up|dashboard\/(?:instructor|admin)(?:\/[a-zA-Z0-9_-]+)?)`?)/g;
+
+  const parts = String(text || "").split(tokenRegex);
+
+  return parts.map((part, idx) => {
+    if (!part) return null;
+
+    // Markdown link: [Label](url)
+    const mdLink = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (mdLink) {
+      const [, label, href] = mdLink;
+      if (href.startsWith("/")) {
+        return (
+          <Link
+            key={idx}
+            href={href}
+            onClick={onNavigate}
+            className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-hover hover:decoration-brand"
+          >
+            {label}
+          </Link>
+        );
+      }
+      return (
+        <a
+          key={idx}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:text-brand-hover"
+        >
+          {label}
+        </a>
+      );
+    }
+
+    // Bold text: **text**
+    const boldMatch = part.match(/^\*\*([^*]+)\*\*$/);
+    if (boldMatch) {
+      return (
+        <strong key={idx} className="font-semibold text-ink">
+          {boldMatch[1]}
+        </strong>
+      );
+    }
+
+    // Bare internal route like /help or `/become-instructor`
+    const routeMatch = part.match(/^`?(\/[a-zA-Z0-9/_-]+)`?$/);
+    if (routeMatch) {
+      const href = routeMatch[1];
+      const friendlyLabels = {
+        "/help": "Help Center & FAQ",
+        "/about": "About Mentora",
+        "/courses": "Course Catalog",
+        "/become-instructor": "Become an Instructor",
+        "/enrollments": "My Learning",
+        "/profile": "Account Profile",
+        "/chats": "Messages",
+        "/notifications": "Notifications",
+        "/login": "Sign In",
+        "/sign-up": "Create Account",
+        "/dashboard/instructor": "Instructor Studio",
+        "/dashboard/admin": "Admin Console",
+      };
+      return (
+        <Link
+          key={idx}
+          href={href}
+          onClick={onNavigate}
+          className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition-colors hover:text-brand-hover hover:decoration-brand"
+        >
+          {friendlyLabels[href] || href}
+        </Link>
+      );
+    }
+
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function ChatCourseCard({ course, onNavigate }) {
+  return (
+    <Link
+      href={`/courses/${course.id}`}
+      onClick={onNavigate}
+      className="group flex items-center gap-3 rounded-[14px] border border-border bg-surface p-2.5 transition-all hover:border-brand hover:shadow-sm"
+    >
+      <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-[9px] bg-soft">
+        {course.thumbnail_url ? (
+          <img
+            src={course.thumbnail_url}
+            alt={course.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-brand/60">
+            <BookOpen className="size-5" />
+          </div>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-brand truncate">
+          {course.category || "Course"} · {course.level || "all levels"}
+        </p>
+        <p className="text-[13px] font-semibold text-ink line-clamp-1 group-hover:text-brand">
+          {course.title}
+        </p>
+        <div className="mt-1 flex items-center justify-between text-[11.5px]">
+          <span className="inline-flex items-center gap-1 text-ink-muted">
+            <Star className="size-3 fill-amber-400 text-amber-400" />
+            {Number(course.average_rating) > 0
+              ? Number(course.average_rating).toFixed(1)
+              : "New"}
+          </span>
+          <span className="inline-flex items-center gap-1 font-semibold text-ink">
+            {formatCoursePrice(course)}
+            <ArrowRight className="size-3 text-brand transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export default function FloatingChatWidget() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState(null);
+  const {
+    user,
+    isHidden,
+    isOpen,
+    setIsOpen,
+    messages,
+    input,
+    setInput,
+    loading,
+    scrollRef,
+    handleReset,
+    handleFeedback,
+    sendMessage,
+    handleSubmit,
+  } = useFloatingAdvisor();
 
-  useEffect(() => {
-    
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        setUser(payload);
-      } catch (error) {
-        console.error("Error decoding token:", error);
-      }
-    }
-  }, []);
-
-  const userRole = user?.role || "guest";
-
-  const sendMessage = async (messageText) => {
-    if (!messageText.trim()) return;
-
-    const userMessage = {
-      role: "user",
-      content: messageText,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const data = await chat(messageText, {
-        page: "floating-widget",
-        data: {},
-      });
-
-      if (data.success) {
-        const aiMessage = {
-          role: "assistant",
-          content: data.response,
-          timestamp: new Date(data.timestamp),
-        };
-        setMessages((prev) => [...prev, aiMessage]);
-      }
-    } catch (error) {
-      console.error("Error sending message:", error);
-      const errorMessage = {
-        role: "assistant",
-        content: "Sorry, I encountered an error. Please try again.",
-        timestamp: new Date(),
-        isError: true,
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    sendMessage(input);
-  };
+  if (isHidden) return null;
 
   return (
     <>
-      {}
+      {/* Floating Mentora Teal Trigger Pill */}
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group z-50 hover:scale-110"
-          aria-label="Open AI Help Chat"
+          aria-label="Open Mentora AI Advisor"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full bg-brand px-4 py-3 text-brand-foreground shadow-[0_12px_32px_rgba(8,127,121,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover cursor-pointer"
         >
-          <MessageCircle className="w-6 h-6" />
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-pulse"></span>
-          
-          {}
-          <div className="absolute right-full mr-3 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-            Chat with AI Assistant
-            <div className="absolute top-1/2 -right-1 transform -translate-y-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-          </div>
+          <Sparkles className="size-4.5 shrink-0" />
+          <span className="text-[13.5px] font-semibold tracking-tight hidden sm:inline">
+            Mentora AI
+          </span>
         </button>
       )}
 
-      {}
+      {/* Advisor Chat Window */}
       {isOpen && (
-        <div
-          className={`fixed bottom-6 right-6 bg-white rounded-2xl shadow-2xl z-50 transition-all duration-300 ${
-            isMinimized ? "w-80 h-16" : "w-96 h-[600px]"
-          } flex flex-col overflow-hidden border border-gray-200`}
-        >
-          {}
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
-                <Sparkles className="w-5 h-5" />
+        <div className="fixed bottom-5 right-5 z-50 flex h-[560px] max-h-[82vh] w-[calc(100vw-2.5rem)] max-w-[400px] flex-col overflow-hidden rounded-[22px] border border-border bg-surface text-ink shadow-[0_20px_60px_-12px_rgba(20,45,48,0.28)] dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.65)]">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-[#074F4B] to-[#0B7991] px-4 py-3.5 text-white">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
+                <Sparkles className="size-4 text-[#84E8D5]" />
               </div>
               <div>
-                <h3 className="font-semibold text-sm">AI Assistant</h3>
-                <p className="text-xs text-blue-100">Always here to help</p>
+                <h3 className="text-[14.5px] font-semibold leading-tight">
+                  Mentora AI Advisor
+                </h3>
+                <p className="text-[11px] text-white/80">
+                  Course finder &amp; platform guide
+                </p>
               </div>
             </div>
-            <div className="flex items-center space-x-2">
+
+            <div className="flex items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  title="New conversation"
+                  aria-label="New conversation"
+                  className="flex size-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
+                >
+                  <RotateCcw className="size-3.5" />
+                </button>
+              )}
               <button
-                onClick={() => setIsMinimized(!isMinimized)}
-                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-                aria-label={isMinimized ? "Maximize" : "Minimize"}
-              >
-                {isMinimized ? (
-                  <Maximize2 className="w-4 h-4" />
-                ) : (
-                  <Minimize2 className="w-4 h-4" />
-                )}
-              </button>
-              <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-                aria-label="Close"
+                aria-label="Close Mentora AI Advisor"
+                className="flex size-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="size-4" />
               </button>
             </div>
           </div>
 
-          {}
-          {!isMinimized && (
-            <>
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
-                {messages.length === 0 && (
-                  <div className="text-center py-8">
-                    <div className="w-16 h-16 bg-gradient-to-r from-blue-100 to-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <Sparkles className="w-8 h-8 text-blue-600" />
-                    </div>
-                    <h4 className="text-lg font-semibold text-gray-900 mb-2">
-                      Hi there! 👋
-                    </h4>
-                    <p className="text-sm text-gray-600 mb-4">
-                      I'm your AI assistant. How can I help you today?
-                    </p>
-                    <div className="space-y-2">
-                      <button
-                        onClick={() => sendMessage("How do I enroll in a course?")}
-                        className="w-full text-left px-4 py-2 bg-white rounded-lg text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors border border-gray-200"
-                      >
-                        How do I enroll in a course?
-                      </button>
-                      <button
-                        onClick={() => sendMessage("Tell me about certificates")}
-                        className="w-full text-left px-4 py-2 bg-white rounded-lg text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors border border-gray-200"
-                      >
-                        Tell me about certificates
-                      </button>
-                    </div>
-                  </div>
-                )}
+          {/* Messages Body */}
+          <div
+            ref={scrollRef}
+            className="flex-1 space-y-4 overflow-y-auto bg-canvas p-4"
+          >
+            {messages.length === 0 ? (
+              <div className="space-y-4 pt-2">
+                <div className="rounded-[16px] border border-border bg-surface p-4">
+                  <p className="text-[14px] font-semibold text-ink">
+                    Hi{user?.first_name ? `, ${user.first_name}` : ""}! How can I
+                    help you learn today?
+                  </p>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
+                    Ask me to recommend Mentora courses by topic, level, or
+                    budget — or ask anything about certificates, quizzes, and
+                    teaching.
+                  </p>
+                </div>
 
-                {messages.map((message, index) => (
+                <div className="space-y-2">
+                  <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Try asking
+                  </p>
+                  {STARTER_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => sendMessage(q)}
+                      className="block w-full rounded-[12px] border border-border bg-surface px-3.5 py-2.5 text-left text-[12.5px] font-medium text-ink transition-colors hover:border-brand hover:bg-brand-tint/40 hover:text-brand cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex flex-col gap-2 ${
+                    msg.role === "user" ? "items-end" : "items-start"
+                  }`}
+                >
                   <div
-                    key={index}
-                    className={`flex ${
-                      message.role === "user" ? "justify-end" : "justify-start"
+                    className={`max-w-[88%] rounded-[16px] px-3.5 py-2.5 text-[13.5px] leading-[1.55] whitespace-pre-wrap ${
+                      msg.role === "user"
+                        ? "rounded-br-[4px] bg-brand text-brand-foreground"
+                        : msg.isError
+                          ? "rounded-bl-[4px] border border-brand-danger/40 bg-brand-danger/10 text-ink"
+                          : "rounded-bl-[4px] border border-border bg-surface text-ink"
                     }`}
                   >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
-                        message.role === "user"
-                          ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white"
-                          : message.isError
-                          ? "bg-red-50 text-red-800 border border-red-200"
-                          : "bg-white text-gray-800 border border-gray-200 shadow-sm"
-                      }`}
-                    >
-                      <p className="text-sm whitespace-pre-wrap leading-relaxed">
-                        {message.content}
-                      </p>
-                      <span
-                        className={`text-xs mt-1 block ${
-                          message.role === "user"
-                            ? "text-blue-100"
-                            : "text-gray-500"
+                    {msg.role === "assistant"
+                      ? renderInlineFormatted(msg.content, () => setIsOpen(false))
+                      : msg.content}
+                  </div>
+
+                  {/* Recommended Course Cards */}
+                  {msg.role === "assistant" &&
+                    Array.isArray(msg.courses) &&
+                    msg.courses.length > 0 && (
+                      <div className="w-full max-w-[94%] space-y-2 pt-0.5">
+                        {msg.courses.map((course) => (
+                          <ChatCourseCard
+                            key={course.id}
+                            course={course}
+                            onNavigate={() => setIsOpen(false)}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                  {/* Feedback & Grounding Row */}
+                  {msg.role === "assistant" && !msg.isError && msg.logId && (
+                    <div className="flex items-center gap-2 px-1 text-[11px] text-ink-muted">
+                      <span>Was this helpful?</span>
+                      <button
+                        type="button"
+                        onClick={() => handleFeedback(idx, msg.logId, "up")}
+                        aria-label="Helpful"
+                        className={`rounded-md p-1 transition-colors cursor-pointer ${
+                          msg.feedback === "up"
+                            ? "bg-brand-tint text-brand"
+                            : "hover:bg-soft hover:text-ink"
                         }`}
                       >
-                        {new Date(message.timestamp).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
+                        <ThumbsUp className="size-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleFeedback(idx, msg.logId, "down")}
+                        aria-label="Not helpful"
+                        className={`rounded-md p-1 transition-colors cursor-pointer ${
+                          msg.feedback === "down"
+                            ? "bg-brand-danger/15 text-brand-danger"
+                            : "hover:bg-soft hover:text-ink"
+                        }`}
+                      >
+                        <ThumbsDown className="size-3" />
+                      </button>
+                      {msg.feedback === "down" && (
+                        <span className="text-[10.5px] text-brand-cyan">
+                          Logged for our team to improve
+                        </span>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  )}
+                </div>
+              ))
+            )}
 
-                {loading && (
-                  <div className="flex justify-start">
-                    <div className="bg-white rounded-2xl px-4 py-3 border border-gray-200 shadow-sm">
-                      <div className="flex space-x-2">
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"></div>
-                        <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce delay-100"></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce delay-200"></div>
-                      </div>
-                    </div>
-                  </div>
-                )}
+            {loading && (
+              <div className="flex items-center gap-2.5 rounded-[16px] rounded-bl-[4px] border border-border bg-surface px-4 py-3 text-[12.5px] text-ink-muted w-fit shadow-xs">
+                <span className="flex items-center gap-1" aria-hidden="true">
+                  <span className="size-1.5 rounded-full bg-brand animate-bounce [animation-delay:-0.24s]" />
+                  <span className="size-1.5 rounded-full bg-brand animate-bounce [animation-delay:-0.12s]" />
+                  <span className="size-1.5 rounded-full bg-brand animate-bounce" />
+                </span>
+                <span className="font-medium">Thinking...</span>
               </div>
+            )}
+          </div>
 
-              {/* Input Area */}
-              <div className="p-4 bg-white border-t border-gray-200">
-                <form onSubmit={handleSubmit} className="flex space-x-2">
-                  <input
-                    type="text"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="Type your message..."
-                    disabled={loading}
-                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    disabled={loading || !input.trim()}
-                    className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </form>
-                <p className="text-xs text-gray-500 mt-2 text-center">
-                  Powered by AI • Always learning
-                </p>
-              </div>
-            </>
-          )}
+          {/* Input Bar */}
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 border-t border-border bg-surface p-3"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask about courses, certificates, or topics..."
+              disabled={loading}
+              className="h-10 flex-1 rounded-full border border-border bg-canvas px-4 text-[13px] text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              aria-label="Send message"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground transition-colors hover:bg-brand-hover disabled:opacity-40 cursor-pointer"
+            >
+              <Send className="size-4" />
+            </button>
+          </form>
         </div>
       )}
     </>

@@ -1,98 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { getUserChatRooms } from "@/lib/apiCalls/chat/chat.apiCall";
 import ChatItem from "@/components/pages/profile/chat/ChatItem";
 import { Input } from "@/components/ui/input";
 import { Search, MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSocket } from "@/hooks/useSocket";
-import useAuthStore from "@/store/authStore";
+import { useChatListSidebar } from "@/hooks/chat/useChatModules";
 
 export default function ChatListSidebar({ basePath = "/chats" }) {
-  const router = useRouter();
-  const params = useParams();
-  const [chats, setChats] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const { socket, isConnected } = useSocket();
-  const { user } = useAuthStore();
-
-  useEffect(() => {
-    fetchChats();
-  }, []);
-
-  
-  useEffect(() => {
-    if (isConnected && socket) {
-      const handleMessage = (data) => {
-        setChats((prevChats) => {
-          return prevChats.map((chat) => {
-            if (chat.id === data.roomId) {
-              const isCurrentChat = params.chatId === chat.id;
-              
-              return {
-                ...chat,
-                lastMessage: {
-                  content: data.message,
-                  createdAt: data.createdAt,
-                },
-                unreadCount: (isCurrentChat || data.senderId === user?.id) 
-                  ? 0 
-                  : (chat.unreadCount || 0) + 1,
-              };
-            }
-            return chat;
-          });
-        });
-      };
-
-      const handleMessagesRead = (data) => {
-        
-        
-        
-        
-        if (data.userId === user?.id) {
-          setChats((prevChats) =>
-            prevChats.map((chat) =>
-              chat.id === data.roomId ? { ...chat, unreadCount: 0 } : chat
-            )
-          );
-        }
-      };
-
-      socket.on("message_received", handleMessage);
-      socket.on("messages_read", handleMessagesRead);
-
-      return () => {
-        socket.off("message_received", handleMessage);
-        socket.off("messages_read", handleMessagesRead);
-      };
-    }
-  }, [isConnected, socket, params.chatId, user]);
-
-  const fetchChats = async () => {
-    try {
-      const response = await getUserChatRooms();
-      if (response.success) {
-        setChats(response.data);
-      }
-    } catch (error) {
-      console.error("Error fetching chats:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredChats = chats.filter((chat) =>
-    chat.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const handleChatClick = (chatId) => {
-    router.push(`${basePath}/${chatId}`);
-  };
+  const {
+    params,
+    loading,
+    searchQuery,
+    setSearchQuery,
+    filteredChats,
+    handleChatClick,
+  } = useChatListSidebar(basePath);
 
   return (
     <div className="w-full h-full flex flex-col bg-background border-r border-border">

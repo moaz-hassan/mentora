@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import {
   Users,
@@ -12,8 +11,11 @@ import {
   BookOpen,
   Star,
   TrendingUp,
+  Sparkles,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,8 +50,7 @@ import {
   DataTable,
   ChartWrapper,
 } from "@/components/admin/shared";
-import { instructorsAPI } from "@/lib/apiCalls/admin/instructors.apiCall";
-
+import { useAdminInstructors } from "@/hooks/admin/useAdminOperations";
 
 const performanceChartConfig = {
   revenue: { label: "Revenue", color: "hsl(var(--chart-1))" },
@@ -57,99 +58,31 @@ const performanceChartConfig = {
 };
 
 export default function InstructorManagementPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [instructors, setInstructors] = useState([]);
-  
-  
-  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
-  const [selectedInstructor, setSelectedInstructor] = useState(null);
-  const [instructorDetails, setInstructorDetails] = useState(null);
-  const [instructorAnalytics, setInstructorAnalytics] = useState(null);
-  const [loadingDetails, setLoadingDetails] = useState(false);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
-
-  const fetchInstructors = useCallback(async () => {
-    try {
-      const res = await instructorsAPI.getAll();
-      if (res.success) {
-        setInstructors(res.data?.instructors || []);
-      }
-    } catch (error) {
-      console.error("Error fetching instructors:", error);
-      toast.error("Failed to load instructors");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchInstructors();
-  }, [fetchInstructors]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchInstructors();
-    toast.success("Instructors refreshed");
-  };
-
-  const handleViewDetails = async (instructor) => {
-    setSelectedInstructor(instructor);
-    setDetailDialogOpen(true);
-    setLoadingDetails(true);
-
-    try {
-      const [detailsRes, analyticsRes] = await Promise.all([
-        instructorsAPI.getById(instructor.id),
-        instructorsAPI.getAnalytics(instructor.id),
-      ]);
-
-      if (detailsRes.success) setInstructorDetails(detailsRes.data);
-      if (analyticsRes.success) setInstructorAnalytics(analyticsRes.data);
-    } catch (error) {
-      toast.error("Failed to load instructor details");
-    } finally {
-      setLoadingDetails(false);
-    }
-  };
-
-  const handleStatusChange = async () => {
-    if (!selectedInstructor) return;
-
-    setUpdatingStatus(true);
-    try {
-      const newStatus = selectedInstructor.status === "active" ? "suspended" : "active";
-      const res = await instructorsAPI.updateStatus(selectedInstructor.id, newStatus);
-      
-      if (res.success) {
-        toast.success(
-          newStatus === "active"
-            ? "Instructor activated successfully"
-            : "Instructor suspended successfully"
-        );
-        setStatusDialogOpen(false);
-        setSelectedInstructor(null);
-        fetchInstructors();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update instructor status");
-    } finally {
-      setUpdatingStatus(false);
-    }
-  };
-
-  const openStatusDialog = (instructor) => {
-    setSelectedInstructor(instructor);
-    setStatusDialogOpen(true);
-  };
-
-  
-  const totalInstructors = instructors.length;
-  const activeInstructors = instructors.filter((i) => i.status === "active").length;
-  const totalRevenue = instructors.reduce((sum, i) => sum + (i.totalRevenue || 0), 0);
-  const totalStudents = instructors.reduce((sum, i) => sum + (i.totalStudents || 0), 0);
+  const {
+    loading,
+    refreshing,
+    instructors,
+    detailDialogOpen,
+    setDetailDialogOpen,
+    statusDialogOpen,
+    setStatusDialogOpen,
+    selectedInstructor,
+    instructorDetails,
+    instructorAnalytics,
+    loadingDetails,
+    updatingStatus,
+    aiEvaluation,
+    loadingEvaluation,
+    totalInstructors,
+    activeInstructors,
+    totalRevenue,
+    totalStudents,
+    handleRefresh,
+    handleViewDetails,
+    handleEvaluateWithAI,
+    handleStatusChange,
+    openStatusDialog,
+  } = useAdminInstructors();
 
   
   const columns = [
@@ -377,6 +310,80 @@ export default function InstructorManagementPage() {
                       }).format(instructorDetails.totalEarnings || 0)}
                     </p>
                   </div>
+                </div>
+
+                {/* On-Demand AI Instructor & Catalog-Gap Evaluation */}
+                <div className="pt-2 border-t border-border space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      AI Evaluation &amp; Catalog Gap Match
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleEvaluateWithAI}
+                      disabled={loadingEvaluation}
+                      className="gap-1.5 border-brand/30 text-brand hover:bg-brand hover:text-brand-foreground cursor-pointer"
+                    >
+                      {loadingEvaluation ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-3.5" />
+                      )}
+                      {loadingEvaluation
+                        ? "Evaluating..."
+                        : aiEvaluation
+                        ? "Re-run AI Evaluation"
+                        : "Run AI Evaluation"}
+                    </Button>
+                  </div>
+
+                  {aiEvaluation && (
+                    <div className="rounded-xl border border-brand/25 bg-brand-tint/20 p-4 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-ink">
+                          Fit Score: {aiEvaluation.fitScore}/100
+                        </span>
+                        <Badge variant="outline" className="capitalize">
+                          {String(aiEvaluation.recommendation || "").replace("_", " ")}
+                        </Badge>
+                      </div>
+                      <p className="text-ink leading-relaxed">{aiEvaluation.summary}</p>
+                      {aiEvaluation.catalogGapMatch && (
+                        <p className="rounded-lg bg-surface p-2.5 border border-border text-ink-muted">
+                          <span className="font-semibold text-ink">Catalog Gap Match: </span>
+                          {aiEvaluation.catalogGapMatch}
+                        </p>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {aiEvaluation.strengths?.length > 0 && (
+                          <div className="space-y-1">
+                            <p className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                              <CheckCircle2 className="size-3.5" /> Strengths
+                            </p>
+                            <ul className="list-disc pl-4 space-y-0.5 text-ink-muted">
+                              {aiEvaluation.strengths.map((s, i) => (
+                                <li key={i}>{s}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {aiEvaluation.concerns?.length > 0 && (
+                          <div className="space-y-1">
+                            <p className="font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                              <AlertTriangle className="size-3.5" /> Concerns
+                            </p>
+                            <ul className="list-disc pl-4 space-y-0.5 text-ink-muted">
+                              {aiEvaluation.concerns.map((c, i) => (
+                                <li key={i}>{c}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </TabsContent>
 

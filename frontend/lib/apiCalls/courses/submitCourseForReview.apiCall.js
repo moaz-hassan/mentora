@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -10,8 +10,8 @@ const API_URL = getApiBaseUrl();
 export const submitForReview = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/courses/${courseId}/submit-review`,
+    const response = await apiClient.post(
+      `/api/courses/${courseId}/submit-review`,
       {},
       { headers }
     );

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -13,8 +13,8 @@ export const updateCourseThumbnail = async (courseId, thumbnailFile) => {
     formData.append("thumbnail", thumbnailFile);
 
     const headers = getAuthHeaders();
-    const response = await axios.put(
-      `${API_URL}/api/courses/${courseId}/thumbnail`,
+    const response = await apiClient.put(
+      `/api/courses/${courseId}/thumbnail`,
       formData,
       { 
         headers: {

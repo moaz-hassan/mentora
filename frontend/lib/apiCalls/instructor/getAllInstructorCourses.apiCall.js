@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -11,7 +11,7 @@ export const getAllInstructorCourses = async () => {
   try {
     const headers = getAuthHeaders();
     
-    const response = await axios.get(`${API_URL}/api/instructor/courses/all`, {
+    const response = await apiClient.get(`/api/instructor/courses/all`, {
       headers,
     });
     

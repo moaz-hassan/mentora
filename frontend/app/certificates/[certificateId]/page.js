@@ -1,7 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { use } from "react";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -14,95 +13,31 @@ import {
   BookOpen,
   ShieldCheck,
 } from "lucide-react";
-import { toast } from "sonner";
-import {
-  getCertificateById,
-  getDownloadUrl,
-} from "@/lib/apiCalls/certificates/certificate.service";
+import { useCertificateVerification } from "@/hooks/certificates/useCertificateVerification";
+import { formatDate as formatDateUtil } from "@/lib/utils/formatters";
+
+const formatDate = (dateString) =>
+  formatDateUtil(dateString, { month: "long" });
 
 export default function CertificatePage({ params }) {
   const { certificateId } = use(params);
-  const router = useRouter();
-  const [certificate, setCertificate] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const fetchCertificate = async () => {
-      try {
-        const response = await getCertificateById(certificateId);
-        if (response.success) {
-          setCertificate(response.data);
-        } else {
-          setError(response.message || "Failed to load certificate");
-        }
-      } catch (err) {
-        setError("An error occurred while loading the certificate");
-        console.error("Certificate fetch error:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (certificateId) {
-      fetchCertificate();
-    }
-  }, [certificateId]);
-
-  const handleDownload = async () => {
-    try {
-      const response = await getDownloadUrl(certificateId);
-      if (response.success && response.downloadUrl) {
-        const link = document.createElement("a");
-        link.href = response.downloadUrl;
-        link.download = `mentora-certificate-${certificateId}.pdf`;
-        link.style.display = "none";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        toast.success("Certificate PDF download started!");
-      } else {
-        toast.error(response.message || "Failed to get download URL");
-      }
-    } catch (err) {
-      toast.error("An error occurred while downloading");
-      console.error("Download error:", err);
-    }
-  };
-
-  const handleShare = async () => {
-    const shareUrl = window.location.href;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      toast.success("Public verification link copied to clipboard!");
-    } catch (err) {
-      toast.error("Failed to copy link");
-    }
-  };
-
-  const handleAddToLinkedIn = () => {
-    const issueDate = certificate?.completion_date
-      ? new Date(certificate.completion_date)
-      : new Date();
-    const url = new URL("https://www.linkedin.com/profile/add");
-    url.searchParams.set("startTask", "CERTIFICATION_NAME");
-    url.searchParams.set("name", courseTitle);
-    url.searchParams.set("organizationName", "Mentora");
-    url.searchParams.set("issueYear", String(issueDate.getFullYear()));
-    url.searchParams.set("issueMonth", String(issueDate.getMonth() + 1));
-    url.searchParams.set("certId", certCode);
-    url.searchParams.set("certUrl", window.location.href);
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
+  const {
+    certificate,
+    isLoading,
+    error,
+    course,
+    metadata,
+    studentName,
+    courseTitle,
+    instructorName,
+    certCode,
+    issueYear,
+    handleDownload,
+    handleShare,
+    handleAddToLinkedIn,
+    goBack,
+    goBackToLearning,
+  } = useCertificateVerification(certificateId);
 
   if (isLoading) {
     return (
@@ -130,7 +65,7 @@ export default function CertificatePage({ params }) {
           </h2>
           <p className="mb-6 text-sm text-ink-muted">{error}</p>
           <button
-            onClick={() => router.push("/enrollments")}
+            onClick={goBackToLearning}
             className="rounded-[12px] bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover dark:text-[#092D2C]"
           >
             Back to My Learning
@@ -140,37 +75,13 @@ export default function CertificatePage({ params }) {
     );
   }
 
-  const student = certificate?.student;
-  const course = certificate?.Course;
-  const instructor = course?.Instructor;
-  const metadata = certificate?.metadata || {};
-
-  const studentName =
-    metadata.studentName ||
-    `${student?.first_name || ""} ${student?.last_name || ""}`.trim() ||
-    "Mentora Learner";
-  const courseTitle = metadata.courseTitle || course?.title || "Mentora Course";
-  const instructorName =
-    metadata.instructorName ||
-    (instructor
-      ? `${instructor.first_name || ""} ${instructor.last_name || ""}`.trim()
-      : "Mentora Instructor");
-  const certCode =
-    metadata.certificateCode ||
-    certificate?.certificate_code ||
-    certificate?.id?.slice(0, 18) ||
-    "MNT-VERIFIED";
-  const issueYear = certificate?.completion_date
-    ? new Date(certificate.completion_date).getFullYear()
-    : new Date().getFullYear();
-
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Top Bar */}
       <div className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <button
-            onClick={() => router.back()}
+            onClick={goBack}
             className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-brand"
           >
             <ArrowLeft className="size-4" />

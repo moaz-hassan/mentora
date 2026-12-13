@@ -1,6 +1,7 @@
+import "dotenv/config";
 import Stripe from "stripe";
 
-const stripeSecret = process.env.STRIPE_SECRET;
+const stripeSecret = process.env.STRIPE_SECRET || process.env.STRIPE_SECRET_KEY;
 if (!stripeSecret) {
   console.warn("Warning: STRIPE_SECRET is not configured. Stripe features will be disabled.");
 }

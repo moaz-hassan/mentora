@@ -1,140 +1,23 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { getRoomMessages } from "@/lib/apiCalls/chat/chat.apiCall";
-import useAuthStore from "@/store/authStore";
-import { useSocket } from "@/hooks/useSocket";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Send, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { useChatRoom } from "@/hooks/chat/useChatModules";
 
 export default function ChatRoom({ chatId }) {
-  const [messages, setMessages] = useState([]);
-  const [newMessage, setNewMessage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [lastReadAt, setLastReadAt] = useState(null);
-  const [initialScrollDone, setInitialScrollDone] = useState(false);
-
-  const messagesEndRef = useRef(null);
-  const { user } = useAuthStore();
-  const { socket, isConnected, joinRoom, leaveRoom, sendMessage } = useSocket();
-
-  useEffect(() => {
-    fetchMessages();
-  }, [chatId]);
-
-  useEffect(() => {
-    if (isConnected && chatId) {
-      joinRoom(chatId);
-      socket.emit("mark_read", { roomId: chatId, userId: user?.id });
-
-      const handleMessage = (data) => {
-        if (data.roomId === chatId) {
-          socket.emit("mark_read", { roomId: chatId, userId: user?.id });
-
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === data.id)) return prev;
-
-            const normalizedMessage = {
-              id: data.id,
-              room_id: data.roomId,
-              sender_id: data.senderId,
-              message: data.message,
-              created_at: data.createdAt,
-              User: {
-                id: data.senderId,
-                first_name: data.senderName.split(" ")[0],
-                last_name: data.senderName.split(" ").slice(1).join(" "),
-                role: data.senderRole,
-                Profile: {
-                  avatar_url: data.senderAvatar,
-                },
-              },
-            };
-            return [...prev, normalizedMessage];
-          });
-
-          if (data.senderId === user?.id) {
-            setTimeout(scrollToBottom, 100);
-          }
-        }
-      };
-
-      socket.on("message_received", handleMessage);
-
-      return () => {
-        leaveRoom(chatId);
-        socket.off("message_received", handleMessage);
-      };
-    }
-  }, [isConnected, chatId, joinRoom, leaveRoom, socket, user?.id]);
-
-  useEffect(() => {
-    if (messages.length > 0 && !initialScrollDone && !loading) {
-      scrollToFirstUnread();
-      setInitialScrollDone(true);
-    }
-  }, [messages, initialScrollDone, loading]);
-
-  const fetchMessages = async () => {
-    try {
-      const response = await getRoomMessages(chatId);
-      if (response.success) {
-        setMessages(response.data);
-        setLastReadAt(response.lastReadAt);
-      }
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const scrollToFirstUnread = () => {
-    if (!lastReadAt) {
-      scrollToBottom();
-      return;
-    }
-
-    const firstUnreadIndex = messages.findIndex(
-      (msg) =>
-        new Date(msg.created_at) > new Date(lastReadAt) &&
-        msg.sender_id !== user?.id
-    );
-
-    if (firstUnreadIndex !== -1) {
-      const element = document.getElementById(
-        `msg-${messages[firstUnreadIndex].id}`
-      );
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        scrollToBottom();
-      }
-    } else {
-      scrollToBottom();
-    }
-  };
-
-  const handleSend = async (e) => {
-    e.preventDefault();
-    if (!newMessage.trim()) return;
-
-    if (!isConnected) {
-      toast.error("Connection lost. Reconnecting...");
-      return;
-    }
-
-    sendMessage(chatId, newMessage);
-    setNewMessage("");
-  };
+  const {
+    user,
+    messages,
+    newMessage,
+    setNewMessage,
+    loading,
+    isConnected,
+    messagesEndRef,
+    handleSend,
+  } = useChatRoom(chatId);
 
   if (loading) {
     return (

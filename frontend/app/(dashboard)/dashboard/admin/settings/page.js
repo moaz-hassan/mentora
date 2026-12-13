@@ -1,8 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import {
-  Settings,
   Globe,
   Mail,
   CreditCard,
@@ -11,7 +9,6 @@ import {
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,101 +31,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { settingsAPI } from "@/lib/apiCalls/admin/settings.apiCall";
+import { useAdminSettings } from "@/hooks/admin/useAdminOperations";
 
 export default function SystemSettingsPage() {
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("general");
-
-  
-  const [settings, setSettings] = useState({
-    general: {
-      siteName: "",
-      siteDescription: "",
-      contactEmail: "",
-      contactPhone: "",
-      maintenanceMode: false,
-    },
-    email: {
-      smtpHost: "",
-      smtpPort: "",
-      smtpUser: "",
-      smtpPassword: "",
-      fromEmail: "",
-      fromName: "",
-    },
-    payment: {
-      currency: "USD",
-      commissionRate: "20",
-      payoutSchedule: "monthly",
-      minimumPayout: "50",
-      stripeEnabled: true,
-      paypalEnabled: false,
-    },
-    course: {
-      requireApproval: true,
-      defaultPrice: "0",
-      maxFileSize: "100",
-      allowedFormats: "mp4,pdf,doc,docx",
-      enableReviews: true,
-      enableCertificates: true,
-    },
-  });
-
-  const fetchSettings = useCallback(async () => {
-    try {
-      const res = await settingsAPI.getAll();
-      if (res.success && res.data?.settings) {
-        
-        const fetched = res.data.settings;
-        setSettings((prev) => ({
-          general: { ...prev.general, ...fetched.general },
-          email: { ...prev.email, ...fetched.email },
-          payment: { ...prev.payment, ...fetched.payment },
-          course: { ...prev.course, ...fetched.course },
-        }));
-      }
-    } catch (error) {
-      console.error("Error fetching settings:", error);
-      toast.error("Failed to load settings");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  const handleChange = (category, field, value) => {
-    setSettings((prev) => ({
-      ...prev,
-      [category]: {
-        ...prev[category],
-        [field]: value,
-      },
-    }));
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const res = await settingsAPI.bulkUpdate(settings);
-      if (res.success) {
-        toast.success("Settings saved successfully");
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to save settings");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleReset = () => {
-    fetchSettings();
-    toast.info("Settings reset to saved values");
-  };
+  const {
+    loading,
+    saving,
+    activeTab,
+    setActiveTab,
+    settings,
+    handleChange,
+    handleSave,
+    handleReset,
+  } = useAdminSettings();
 
   if (loading) {
     return (

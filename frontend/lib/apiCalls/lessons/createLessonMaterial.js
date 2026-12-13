@@ -1,11 +1,11 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api`;
 
 
 export const createLessonMaterial = async (lessonId, materialData, token) => {
   try {
-    const response = await axios.post(
+    const response = await apiClient.post(
       `${API_URL}/lessons/${lessonId}/materials`,
       materialData,
       {

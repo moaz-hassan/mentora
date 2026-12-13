@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getCategories } from "@/lib/apiCalls/categories/getCategories.apiCall";
+import { usePublicCategories } from "@/hooks/home/useHomeCatalog";
 import {
   Code,
   Briefcase,
@@ -51,23 +50,7 @@ function getCategoryConfig(name) {
 }
 
 export default function Categories() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    async function fetchCategories() {
-      try {
-        const { data } = await getCategories();
-        setCategories(data || []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchCategories();
-  }, []);
+  const { categories, loading, error } = usePublicCategories();
 
   if (loading) {
     return (

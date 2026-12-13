@@ -1,205 +1,36 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
 import { Bell, Check, CheckCheck, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { showNotification } from "./NotificationToast";
-import Cookies from "js-cookie";
+import { useNotificationDropdown } from "@/hooks/notifications/useNotificationDropdown";
+import { formatRelativeTime } from "@/lib/utils/formatters";
 
-const getAuthHeaders = () => {
-  const token = Cookies.get("authToken");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+const NOTIFICATION_ICONS = {
+  course_approved: "✅",
+  course_rejected: "❌",
+  new_enrollment: "🎓",
+  new_review: "⭐",
+  new_message: "💬",
 };
 
 export function NotificationDropdown({ user }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    if (user?.id) {
-      fetchUnreadCount();
-     if(isOpen){
-      fetchNotifications();
-     } 
-    }
-  }, [user?.id, isOpen]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  
-  useEffect(() => {
-    const handleNewNotification = (event) => {
-      const notification = event.detail;
-      setNotifications((prev) => [notification, ...prev.slice(0, 9)]);
-      setUnreadCount((prev) => prev + 1);
-      showNotification(notification);
-    };
-
-    window.addEventListener("new-notification", handleNewNotification);
-    return () =>
-      window.removeEventListener("new-notification", handleNewNotification);
-  }, []);
-
-  const fetchUnreadCount = async () => {
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/unread-count`,
-        {
-          headers: getAuthHeaders(),
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        setUnreadCount(data.data?.count || 0);
-      }
-    } catch (error) {
-      console.error("Error fetching unread count:", error);
-    }
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications?limit=10`,
-        {
-          headers: getAuthHeaders(),
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.data?.notifications || []);
-        setUnreadCount(data.data?.unreadCount || 0);
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const markAsRead = async (notificationId) => {
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/${notificationId}`,
-        {
-          method: "PUT",
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ is_read: true }),
-        }
-      );
-
-      if (response.ok) {
-        setNotifications((prev) =>
-          prev.map((notif) =>
-            notif.id === notificationId ? { ...notif, is_read: true } : notif
-          )
-        );
-        setUnreadCount((prev) => Math.max(0, prev - 1));
-      }
-    } catch (error) {
-      console.error("Error marking notification as read:", error);
-    }
-  };
-
-  const markAllAsRead = async () => {
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/mark-all-read`,
-        {
-          method: "POST",
-          headers: getAuthHeaders(),
-        }
-      );
-
-      if (response.ok) {
-        setNotifications((prev) =>
-          prev.map((notif) => ({ ...notif, is_read: true }))
-        );
-        setUnreadCount(0);
-      }
-    } catch (error) {
-      console.error("Error marking all as read:", error);
-    }
-  };
-
-  const deleteNotification = async (notificationId) => {
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/${notificationId}`,
-        {
-          method: "DELETE",
-          headers: getAuthHeaders(),
-        }
-      );
-
-      if (response.ok) {
-        const notification = notifications.find((n) => n.id === notificationId);
-        if (notification && !notification.is_read) {
-          setUnreadCount((prev) => Math.max(0, prev - 1));
-        }
-        setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
-      }
-    } catch (error) {
-      console.error("Error deleting notification:", error);
-    }
-  };
-
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case "course_approved":
-        return "✅";
-      case "course_rejected":
-        return "❌";
-      case "new_enrollment":
-        return "🎓";
-      case "new_review":
-        return "⭐";
-      case "new_message":
-        return "💬";
-      default:
-        return "🔔";
-    }
-  };
-
-  const formatTime = (dateString) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString();
-  };
+  const {
+    isOpen,
+    toggleOpen,
+    close,
+    notifications,
+    unreadCount,
+    loading,
+    dropdownRef,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+  } = useNotificationDropdown(user);
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {}
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={toggleOpen}
         className="relative p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
       >
         <Bell className="w-5 h-5" />
@@ -210,10 +41,8 @@ export function NotificationDropdown({ user }) {
         )}
       </button>
 
-      {}
       {isOpen && (
         <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-card rounded-lg shadow-lg border border-gray-200 dark:border-border z-50">
-          {}
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-border">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground">
               Notifications
@@ -229,7 +58,7 @@ export function NotificationDropdown({ user }) {
                 </button>
               )}
               <button
-                onClick={() => setIsOpen(false)}
+                onClick={close}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               >
                 <X className="w-5 h-5" />
@@ -237,7 +66,6 @@ export function NotificationDropdown({ user }) {
             </div>
           </div>
 
-          {}
           <div className="max-h-96 overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center">
@@ -246,7 +74,9 @@ export function NotificationDropdown({ user }) {
             ) : notifications.length === 0 ? (
               <div className="p-8 text-center">
                 <Bell className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-                <p className="text-gray-500 dark:text-muted-foreground">No notifications</p>
+                <p className="text-gray-500 dark:text-muted-foreground">
+                  No notifications
+                </p>
               </div>
             ) : (
               notifications.map((notification) => (
@@ -258,7 +88,7 @@ export function NotificationDropdown({ user }) {
                 >
                   <div className="flex items-start gap-3">
                     <span className="text-2xl flex-shrink-0">
-                      {getNotificationIcon(notification.type)}
+                      {NOTIFICATION_ICONS[notification.type] || "🔔"}
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-gray-900 dark:text-foreground font-medium">
@@ -268,7 +98,7 @@ export function NotificationDropdown({ user }) {
                         {notification.message}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-muted-foreground/70 mt-2">
-                        {formatTime(notification.created_at)}
+                        {formatRelativeTime(notification.created_at)}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 flex-shrink-0">
@@ -295,12 +125,11 @@ export function NotificationDropdown({ user }) {
             )}
           </div>
 
-          {}
           {notifications.length > 0 && (
             <div className="p-3 border-t border-gray-200 dark:border-border text-center">
               <Link
                 href={`/dashboard/${user?.role}/notifications`}
-                onClick={() => setIsOpen(false)}
+                onClick={close}
                 className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
               >
                 View all notifications

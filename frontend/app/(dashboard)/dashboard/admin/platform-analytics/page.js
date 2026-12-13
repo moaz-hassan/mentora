@@ -1,18 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { subDays } from "date-fns";
 import {
-  BarChart3,
   Users,
   GraduationCap,
   CreditCard,
   BookOpen,
   RefreshCw,
-  TrendingUp,
-  TrendingDown,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -30,15 +24,7 @@ import {
   FilterBar,
   ExportButton,
 } from "@/components/admin/shared";
-import {
-  getPlatformOverview,
-  getAdminRevenueAnalytics,
-  getUserGrowthAnalytics,
-  getEnrollmentAnalytics,
-  getCoursePerformanceAnalytics,
-  exportAnalyticsData
-} from "@/lib/apiCalls/admin/analytics.apiCall";
-
+import { useAdminPlatformAnalytics } from "@/hooks/admin/useAdminCatalogAndFinance";
 
 const enrollmentChartConfig = {
   enrollments: { label: "Enrollments", color: "hsl(var(--chart-1))" },
@@ -61,72 +47,18 @@ const courseChartConfig = {
 };
 
 export default function PlatformAnalyticsPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [dateRange, setDateRange] = useState({
-    from: subDays(new Date(), 30),
-    to: new Date(),
-  });
-
-  
-  const [enrollmentData, setEnrollmentData] = useState(null);
-  const [paymentData, setPaymentData] = useState(null);
-  const [userData, setUserData] = useState(null);
-  const [courseData, setCourseData] = useState(null);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const params = {
-        startDate: dateRange.from?.toISOString(),
-        endDate: dateRange.to?.toISOString(),
-      };
-
-      const [enrollmentsRes, paymentsRes, usersRes, coursesRes] = await Promise.all([
-        getEnrollmentAnalytics(params),
-        getAdminRevenueAnalytics(params),
-        getUserGrowthAnalytics(params),
-        getCoursePerformanceAnalytics(params),
-      ]);
-
-      if (enrollmentsRes.success) setEnrollmentData(enrollmentsRes.data);
-      if (paymentsRes.success) setPaymentData(paymentsRes.data);
-      if (usersRes.success) setUserData(usersRes.data);
-      if (coursesRes.success) setCourseData(coursesRes.data);
-    } catch (error) {
-      console.error("Error fetching platform analytics:", error);
-      toast.error("Failed to load analytics");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [dateRange]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchData();
-    toast.success("Analytics refreshed");
-  };
-
-  const handleDateRangeChange = (range) => {
-    setDateRange(range);
-  };
-
-  const handleExport = async (format) => {
-    try {
-      await exportAnalyticsData({
-        format,
-        startDate: dateRange.from?.toISOString(),
-        endDate: dateRange.to?.toISOString(),
-      });
-      toast.success(`Export started - ${format.toUpperCase()}`);
-    } catch (error) {
-      toast.error("Export failed");
-    }
-  };
+  const {
+    loading,
+    refreshing,
+    dateRange,
+    enrollmentData,
+    paymentData,
+    userData,
+    courseData,
+    handleRefresh,
+    handleDateRangeChange,
+    handleExport,
+  } = useAdminPlatformAnalytics();
 
   
   const topCoursesColumns = [

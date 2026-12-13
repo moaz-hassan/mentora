@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Loader2, AlertTriangle } from "lucide-react";
-import { toast } from "sonner";
-import createReport from "@/lib/apiCalls/reports/createReport.apiCall";
+import { useReportModal } from "@/hooks/modals/useActionModals";
 
 const REPORT_REASONS = [
   "Inappropriate Content",
@@ -19,54 +17,21 @@ const REPORT_REASONS = [
   "Other",
 ];
 
-export default function ReportModal({ 
-  isOpen, 
-  onClose, 
-  contentReference, 
-  contentType, 
-  contentTitle 
+export default function ReportModal({
+  isOpen,
+  onClose,
+  contentReference,
+  contentType,
+  contentTitle,
 }) {
-  const [reason, setReason] = useState("");
-  const [description, setDescription] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async () => {
-    if (!reason) {
-      toast.error("Please select a reason for reporting");
-      return;
-    }
-    if (!description.trim()) {
-      toast.error("Please provide a description");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const reportData = {
-        title: reason,
-        description: description,
-        contentReference: contentReference,
-        contentType: contentType,
-      };
-
-      const response = await createReport(reportData);
-      
-      if (response.success) {
-        toast.success("Report submitted successfully. Thank you for your feedback.");
-        onClose();
-        
-        setReason("");
-        setDescription("");
-      } else {
-        toast.error(response.message || "Failed to submit report");
-      }
-    } catch (error) {
-      console.error("Report submission error:", error);
-      toast.error(error.message || "An error occurred while submitting the report");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const {
+    reason,
+    setReason,
+    description,
+    setDescription,
+    isSubmitting,
+    handleSubmit,
+  } = useReportModal({ contentReference, contentType, onClose });
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>

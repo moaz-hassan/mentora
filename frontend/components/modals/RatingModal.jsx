@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Star, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,94 +10,26 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { createRating } from "@/lib/apiCalls/ratings/createRating.apiCall";
-import { toast } from "sonner"; 
+import { useRatingModal } from "@/hooks/modals/useActionModals";
 
 export default function RatingModal({ isOpen, onClose, courseId, courseName, onSubmitSuccess }) {
-  const [rating, setRating] = useState(0);
-  const [hoveredRating, setHoveredRating] = useState(0);
-  const [reviewText, setReviewText] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-
-  const maxChars = 1000;
-  const minChars = 10;
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError(null);
-
-    
-    if (rating < 1 || rating > 5) {
-      setError("Please select a rating between 1 and 5 stars");
-      return;
-    }
-
-    if (reviewText.trim().length < minChars) {
-      setError(`Review must be at least ${minChars} characters`);
-      return;
-    }
-
-    if (reviewText.length > maxChars) {
-      setError(`Review must be less than ${maxChars} characters`);
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-      const response = await createRating({
-        courseId,
-        rating,
-        reviewText: reviewText.trim(),
-      });
-
-      if (!response.success) {
-        throw new Error(response.message);
-      }
-
-      
-      toast.success("Review submitted successfully!");
-
-      
-      setRating(0);
-      setReviewText("");
-      setError(null);
-
-      
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
-      }
-
-      
-      onClose();
-    } catch (err) {
-      setError(err.message || "Failed to submit review");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleClose = () => {
-    if (!submitting) {
-      
-      if (!rating && !reviewText) {
-         
-      }
-      onClose();
-    }
-  };
-  
-  
-  const handleOpenChange = (open) => {
-    if (!open) {
-      handleClose();
-    }
-  };
-
-  const displayRating = hoveredRating || rating;
-  const charCount = reviewText.length;
-  const isValid = rating >= 1 && rating <= 5 && reviewText.trim().length >= minChars && charCount <= maxChars;
+  const {
+    rating,
+    setRating,
+    setHoveredRating,
+    reviewText,
+    setReviewText,
+    submitting,
+    error,
+    maxChars,
+    minChars,
+    displayRating,
+    charCount,
+    isValid,
+    handleSubmit,
+    handleClose,
+    handleOpenChange,
+  } = useRatingModal({ courseId, onClose, onSubmitSuccess });
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>

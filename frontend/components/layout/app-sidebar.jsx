@@ -197,6 +197,11 @@ export function AppSidebar({ user, ...props }) {
           icon: IconFileText,
         },
         {
+          name: "AI Knowledge",
+          url: "/dashboard/admin/ai-knowledge",
+          icon: IconDatabase,
+        },
+        {
           name: "Settings",
           url: "/dashboard/admin/settings",
           icon: IconSettings,

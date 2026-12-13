@@ -1,4 +1,4 @@
-import axios from 'axios';
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -10,7 +10,7 @@ const API_URL = `${getApiBaseUrl()}/api`;
 export const submitReview = async (reviewData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/reviews`, reviewData, { headers });
+    const response = await apiClient.post(`${API_URL}/reviews`, reviewData, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };

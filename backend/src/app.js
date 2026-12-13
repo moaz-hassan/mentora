@@ -46,6 +46,8 @@ import adminSettingsRoutes from "./routes/admin/settings.routes.js";
 import adminUsersRoutes from "./routes/admin/users.routes.js";
 import adminInstructorApplicationsRoutes from "./routes/admin/instructorApplications.routes.js";
 import adminPlatformAnalyticsRoutes from "./routes/admin/platform-analytics.routes.js";
+import adminRagRoutes from "./routes/admin/rag.routes.js";
+import registerRagEventBridge from "./services/rag/ragEventsBridge.js";
 import instructorCoursesRoutes from "./routes/instructor/courses.routes.js";
 import instructorAnalyticsRoutes from "./routes/instructor/analytics.routes.js";
 import { setupChatSocket } from "./sockets/chat.socket.js";
@@ -201,6 +203,15 @@ app.use(
   auditLogMiddleware,
   adminPlatformAnalyticsRoutes
 );
+app.use(
+  "/api/admin/rag",
+  authenticate,
+  authorize("admin"),
+  auditLogMiddleware,
+  adminRagRoutes
+);
+
+registerRagEventBridge();
 
 app.use("/api/instructor/courses", instructorCoursesRoutes);
 app.use("/api/instructor/analytics", instructorAnalyticsRoutes);

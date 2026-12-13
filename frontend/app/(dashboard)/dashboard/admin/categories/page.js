@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { format } from "date-fns";
 import {
   FolderTree,
   Plus,
@@ -14,7 +12,6 @@ import {
   Layers,
   Star,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,266 +56,49 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
-import { categoriesAPI, subcategoriesAPI } from "@/lib/apiCalls/admin/categories.apiCall";
+import { useAdminCategories } from "@/hooks/admin/useAdminCatalogAndFinance";
 
 export default function CategoryManagementPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [categories, setCategories] = useState([]);
-  const [expandedCategories, setExpandedCategories] = useState({});
-
-  
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  
-  
-  const [createSubDialogOpen, setCreateSubDialogOpen] = useState(false);
-  const [editSubDialogOpen, setEditSubDialogOpen] = useState(false);
-  const [deleteSubDialogOpen, setDeleteSubDialogOpen] = useState(false);
-  const [selectedSubcategory, setSelectedSubcategory] = useState(null);
-  const [parentCategoryForSub, setParentCategoryForSub] = useState(null);
-  
-  
-  const [formData, setFormData] = useState({ name: "", is_featured: false });
-  const [subFormData, setSubFormData] = useState({ name: "", category_id: "" });
-  const [formError, setFormError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const fetchCategories = useCallback(async () => {
-    try {
-      const res = await categoriesAPI.getAll();
-      console.log(res);
-      if (res.success) {
-        setCategories(Array.isArray(res.data) ? res.data : []);
-      }
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-      toast.error("Failed to load categories");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchCategories();
-    toast.success("Categories refreshed");
-  };
-
-  const toggleCategory = (categoryId) => {
-    setExpandedCategories(prev => ({
-      ...prev,
-      [categoryId]: !prev[categoryId]
-    }));
-  };
-
-  const validateForm = () => {
-    if (!formData.name.trim()) {
-      setFormError("Category name is required");
-      return false;
-    }
-    if (formData.name.trim().length < 2) {
-      setFormError("Category name must be at least 2 characters");
-      return false;
-    }
-    setFormError("");
-    return true;
-  };
-
-  const validateSubForm = () => {
-    if (!subFormData.name.trim()) {
-      setFormError("Subcategory name is required");
-      return false;
-    }
-    if (subFormData.name.trim().length < 2) {
-      setFormError("Subcategory name must be at least 2 characters");
-      return false;
-    }
-    if (!subFormData.category_id) {
-      setFormError("Please select a parent category");
-      return false;
-    }
-    setFormError("");
-    return true;
-  };
-
-  
-  const handleCreate = async () => {
-    if (!validateForm()) return;
-
-    setSaving(true);
-    try {
-      const res = await categoriesAPI.create({ name: formData.name.trim() });
-      if (res.success) {
-        toast.success("Category created successfully");
-        setCreateDialogOpen(false);
-        setFormData({ name: "" });
-        fetchCategories();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to create category");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEdit = async () => {
-    if (!validateForm()) return;
-
-    setSaving(true);
-    try {
-      const res = await categoriesAPI.update(selectedCategory.id, {
-        name: formData.name.trim(),
-        is_featured: formData.is_featured,
-      });
-      if (res.success) {
-        toast.success("Category updated successfully");
-        setEditDialogOpen(false);
-        setSelectedCategory(null);
-        setFormData({ name: "", is_featured: false });
-        fetchCategories();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update category");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!selectedCategory) return;
-
-    setSaving(true);
-    try {
-      const res = await categoriesAPI.delete(selectedCategory.id);
-      if (res.success) {
-        toast.success("Category deleted successfully");
-        setDeleteDialogOpen(false);
-        setSelectedCategory(null);
-        fetchCategories();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to delete category");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-
-  
-  const handleCreateSubcategory = async () => {
-    if (!validateSubForm()) return;
-
-    setSaving(true);
-    try {
-      const res = await subcategoriesAPI.create({
-        name: subFormData.name.trim(),
-        category_id: subFormData.category_id,
-      });
-      if (res.success) {
-        toast.success("Subcategory created successfully");
-        setCreateSubDialogOpen(false);
-        setSubFormData({ name: "", category_id: "" });
-        setParentCategoryForSub(null);
-        fetchCategories();
-        
-        setExpandedCategories(prev => ({
-          ...prev,
-          [subFormData.category_id]: true
-        }));
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to create subcategory");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEditSubcategory = async () => {
-    if (!subFormData.name.trim()) {
-      setFormError("Subcategory name is required");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const res = await subcategoriesAPI.update(selectedSubcategory.id, {
-        name: subFormData.name.trim(),
-      });
-      if (res.success) {
-        toast.success("Subcategory updated successfully");
-        setEditSubDialogOpen(false);
-        setSelectedSubcategory(null);
-        setSubFormData({ name: "", category_id: "" });
-        fetchCategories();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update subcategory");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteSubcategory = async () => {
-    if (!selectedSubcategory) return;
-
-    setSaving(true);
-    try {
-      const res = await subcategoriesAPI.delete(selectedSubcategory.id);
-      if (res.success) {
-        toast.success("Subcategory deleted successfully");
-        setDeleteSubDialogOpen(false);
-        setSelectedSubcategory(null);
-        fetchCategories();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to delete subcategory");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  
-  const openEditDialog = (category) => {
-    setSelectedCategory(category);
-    setFormData({ name: category.name, is_featured: category.is_featured || false });
-    setFormError("");
-    setEditDialogOpen(true);
-  };
-
-  const openDeleteDialog = (category) => {
-    setSelectedCategory(category);
-    setDeleteDialogOpen(true);
-  };
-
-  const openCreateSubDialog = (category = null) => {
-    setParentCategoryForSub(category);
-    setSubFormData({ 
-      name: "", 
-      category_id: category?.id || "" 
-    });
-    setFormError("");
-    setCreateSubDialogOpen(true);
-  };
-
-  const openEditSubDialog = (subcategory) => {
-    setSelectedSubcategory(subcategory);
-    setSubFormData({ name: subcategory.name, category_id: subcategory.category_id });
-    setFormError("");
-    setEditSubDialogOpen(true);
-  };
-
-  const openDeleteSubDialog = (subcategory) => {
-    setSelectedSubcategory(subcategory);
-    setDeleteSubDialogOpen(true);
-  };
+  const {
+    loading,
+    refreshing,
+    categories,
+    expandedCategories,
+    createDialogOpen,
+    setCreateDialogOpen,
+    editDialogOpen,
+    setEditDialogOpen,
+    deleteDialogOpen,
+    setDeleteDialogOpen,
+    selectedCategory,
+    createSubDialogOpen,
+    setCreateSubDialogOpen,
+    editSubDialogOpen,
+    setEditSubDialogOpen,
+    deleteSubDialogOpen,
+    setDeleteSubDialogOpen,
+    selectedSubcategory,
+    formData,
+    setFormData,
+    subFormData,
+    setSubFormData,
+    formError,
+    setFormError,
+    saving,
+    handleRefresh,
+    toggleCategory,
+    handleCreate,
+    handleEdit,
+    handleDelete,
+    handleCreateSubcategory,
+    handleEditSubcategory,
+    handleDeleteSubcategory,
+    openEditDialog,
+    openDeleteDialog,
+    openCreateSubDialog,
+    openEditSubDialog,
+    openDeleteSubDialog,
+  } = useAdminCategories();
 
   if (loading) {
     return (

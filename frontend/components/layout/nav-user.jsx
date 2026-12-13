@@ -1,15 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import {
-  IconCreditCard,
   IconDotsVertical,
   IconLogout,
   IconNotification,
   IconUserCircle,
-  IconMoon,
 } from "@tabler/icons-react";
-
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -19,9 +15,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
@@ -30,34 +23,13 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { ThemeMenuItems } from "@/components/theme/ThemeMenuItems";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Cookies from "js-cookie";
-import { getNotifications } from "@/lib/apiCalls/notifications/notifications.apiCall";
+import { useNavUser } from "@/hooks/auth/useAuthFlows";
 
 export function NavUser({ user }) {
   const { isMobile } = useSidebar();
-  const router = useRouter();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { unreadCount, logout } = useNavUser();
 
-  useEffect(() => {
-    const fetchUnreadCount = async () => {
-      try {
-        const response = await getNotifications(1, 1);
-        if (response.success && response.data?.unreadCount !== undefined) {
-          setUnreadCount(response.data.unreadCount);
-        }
-      } catch (error) {
-        console.error("Error fetching unread count:", error);
-      }
-    };
-    fetchUnreadCount();
-  }, []);
-
-  function logout() {
-    Cookies.remove("authToken");
-    router.push("/login");
-  }
   return (
     <SidebarMenu>
       <SidebarMenuItem>

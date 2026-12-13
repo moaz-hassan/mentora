@@ -1,26 +1,13 @@
+import apiClient, { extractApiError } from "@/lib/apiClient";
 
 export const getSubCategories = async (categoryId = null) => {
   try {
     const url = categoryId
-      ? `${process.env.NEXT_PUBLIC_API_URL}/api/categories/${categoryId}/subcategories`
-      : `${process.env.NEXT_PUBLIC_API_URL}/api/subcategories`;
-
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || "Failed to fetch subcategories");
-    }
-
-    const data = await response.json();
-    return data;
+      ? `/api/categories/${categoryId}/subcategories`
+      : "/api/subcategories";
+    const res = await apiClient.get(url);
+    return res.data;
   } catch (error) {
-    console.error("Error fetching subcategories:", error);
-    throw error;
+    throw new Error(extractApiError(error, "Failed to fetch subcategories"));
   }
 };

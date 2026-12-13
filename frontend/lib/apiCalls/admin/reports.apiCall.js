@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -17,7 +17,7 @@ export const getReports = async (filters = {}) => {
     if (filters.page) params.append('page', filters.page);
     if (filters.limit) params.append('limit', filters.limit);
     
-    const response = await axios.get(`${API_URL}/api/reports?${params}`, { headers });
+    const response = await apiClient.get(`/api/reports?${params}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -28,7 +28,7 @@ export const getReports = async (filters = {}) => {
 export const getReportsStats = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/reports/stats`, { headers });
+    const response = await apiClient.get(`/api/reports/stats`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -39,7 +39,7 @@ export const getReportsStats = async () => {
 export const getReportById = async (reportId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/reports/${reportId}`, { headers });
+    const response = await apiClient.get(`/api/reports/${reportId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -50,8 +50,8 @@ export const getReportById = async (reportId) => {
 export const updateReportStatus = async (reportId, status) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.patch(
-      `${API_URL}/api/reports/${reportId}/status`,
+    const response = await apiClient.patch(
+      `/api/reports/${reportId}/status`,
       { status },
       { headers }
     );
@@ -65,8 +65,8 @@ export const updateReportStatus = async (reportId, status) => {
 export const addReportNotes = async (reportId, notes) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/reports/${reportId}/notes`,
+    const response = await apiClient.post(
+      `/api/reports/${reportId}/notes`,
       { notes },
       { headers }
     );
@@ -80,8 +80,8 @@ export const addReportNotes = async (reportId, notes) => {
 export const resolveReport = async (reportId, resolution) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/reports/${reportId}/resolve`,
+    const response = await apiClient.post(
+      `/api/reports/${reportId}/resolve`,
       { resolution },
       { headers }
     );
@@ -95,7 +95,7 @@ export const resolveReport = async (reportId, resolution) => {
 export const getReportAISummary = async (reportId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/reports/${reportId}/ai-summary`, { headers });
+    const response = await apiClient.get(`/api/reports/${reportId}/ai-summary`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };

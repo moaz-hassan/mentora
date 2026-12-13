@@ -1,90 +1,23 @@
 "use client";
 
-import { useState } from 'react';
-import { Upload, Video, X, Loader2, CheckCircle2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { uploadVideoToCloudinary } from '@/lib/apiCalls/cloudinary/uploadVideoToCloudinary';
+import { Upload, Video, X, Loader2, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { useIntroVideoUploader } from "@/hooks/course/useCourseFormHelpers";
 
 export function IntroVideoUploader({ courseData, onVideoUploaded }) {
-  const [videoFile, setVideoFile] = useState(null);
-  const [videoPreview, setVideoPreview] = useState(courseData?.intro_video_url || null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadStage, setUploadStage] = useState('');
-  const [uploadComplete, setUploadComplete] = useState(false);
-
-  const handleFileSelect = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      
-      if (!file.type.startsWith('video/')) {
-        alert('Please select a video file');
-        return;
-      }
-
-      
-      if (file.size > 100 * 1024 * 1024) {
-        alert('Video file size must be less than 100MB');
-        return;
-      }
-
-      setVideoFile(file);
-      setVideoPreview(URL.createObjectURL(file));
-      setUploadComplete(false);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!videoFile) return;
-
-    try {
-      setIsUploading(true);
-      setUploadProgress(0);
-      setUploadStage('Preparing upload...');
-
-      const result = await uploadVideoToCloudinary(videoFile, (progress) => {
-        setUploadProgress(progress.progress || 0);
-        setUploadStage(progress.message || 'Uploading...');
-      });
-
-      
-      if (onVideoUploaded) {
-        onVideoUploaded({
-          intro_video_url: result.secure_url,
-          intro_video_public_id: result.public_id,
-          intro_video_hls_url: result.hls_url,
-          intro_video_duration: result.duration,
-        });
-      }
-
-      setUploadComplete(true);
-      setUploadStage('Upload complete!');
-    } catch (error) {
-      console.error('Upload error:', error);
-      alert(error.message || 'Failed to upload video');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleRemove = () => {
-    setVideoFile(null);
-    setVideoPreview(null);
-    setUploadProgress(0);
-    setUploadStage('');
-    setUploadComplete(false);
-
-    if (onVideoUploaded) {
-      onVideoUploaded({
-        intro_video_url: null,
-        intro_video_public_id: null,
-        intro_video_hls_url: null,
-        intro_video_duration: 0,
-      });
-    }
-  };
+  const {
+    videoFile,
+    videoPreview,
+    isUploading,
+    uploadProgress,
+    uploadStage,
+    uploadComplete,
+    handleFileSelect,
+    handleUpload,
+    handleRemove,
+  } = useIntroVideoUploader({ courseData, onVideoUploaded });
 
   return (
     <Card className="p-6">

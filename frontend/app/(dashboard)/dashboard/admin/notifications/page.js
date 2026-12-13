@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import {
   Bell,
@@ -15,7 +14,6 @@ import {
   Eye,
   RefreshCw,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,9 +47,8 @@ import {
 import {
   AnalyticsCard,
   DataTable,
-  FilterBar,
 } from "@/components/admin/shared";
-import * as notificationsAPI from "@/lib/apiCalls/admin/notifications.apiCall";
+import { useAdminNotifications } from "@/hooks/admin/useAdminOperations";
 
 
 const historyColumns = [
@@ -166,169 +163,24 @@ const scheduledColumns = [
 ];
 
 export default function NotificationManagementPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [generatingAI, setGeneratingAI] = useState(false);
-
-  
-  const [statistics, setStatistics] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [scheduled, setScheduled] = useState([]);
-
-  
-  const [formData, setFormData] = useState({
-    title: "",
-    message: "",
-    targetAudience: "all",
-    scheduledFor: "",
-  });
-
-  const fetchData = useCallback(async () => {
-    try {
-      const [statsRes, historyRes, scheduledRes] = await Promise.all([
-        notificationsAPI.getStatistics().catch(err => ({ success: false, error: err.message })),
-        notificationsAPI.getHistory({ limit: 50 }).catch(err => ({ success: false, error: err.message })),
-        notificationsAPI.getScheduled().catch(err => ({ success: false, error: err.message })),
-      ]);
-
-      if (statsRes.success) setStatistics(statsRes.data);
-      if (historyRes.success) setHistory(historyRes.data?.notifications || []);
-      if (scheduledRes.success) setScheduled(scheduledRes.data?.notifications || []);
-      
-      
-      if (!statsRes.success && !historyRes.success && !scheduledRes.success) {
-        toast.error("Failed to load notifications data");
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchData();
-    toast.success("Data refreshed");
-  };
-
-  const handleInputChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleGenerateAI = async () => {
-    if (!formData.targetAudience) {
-      toast.error("Please select a target audience first");
-      return;
-    }
-
-    setGeneratingAI(true);
-    try {
-      
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      
-      const suggestions = {
-        all: {
-          title: "🎉 Exciting Updates Coming Your Way!",
-          message: "We've been working hard to bring you new features and improvements. Stay tuned for upcoming course releases, enhanced learning tools, and exclusive offers. Thank you for being part of our learning community!",
-        },
-        students: {
-          title: "📚 New Courses Just for You!",
-          message: "Based on your learning interests, we've curated a selection of new courses that might interest you. Check out our latest additions and continue your learning journey with us!",
-        },
-        instructors: {
-          title: "💡 Instructor Tips & Updates",
-          message: "We've added new tools to help you create better courses. Check out our updated analytics dashboard, new content creation features, and tips for engaging your students more effectively.",
-        },
-      };
-
-      const suggestion = suggestions[formData.targetAudience];
-      setFormData((prev) => ({
-        ...prev,
-        title: suggestion.title,
-        message: suggestion.message,
-      }));
-      toast.success("AI content generated");
-    } catch (error) {
-      toast.error("Failed to generate content");
-    } finally {
-      setGeneratingAI(false);
-    }
-  };
-
-  const handleSendNotification = async () => {
-    if (!formData.title || !formData.message) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
-
-    setSending(true);
-    try {
-      const payload = {
-        title: formData.title,
-        message: formData.message,
-        targetAudience: formData.targetAudience,
-        ...(formData.scheduledFor && { scheduledFor: formData.scheduledFor }),
-      };
-
-      const res = await notificationsAPI.broadcast(payload);
-      
-      if (res.success) {
-        toast.success(
-          formData.scheduledFor
-            ? "Notification scheduled successfully"
-            : "Notification sent successfully"
-        );
-        setCreateDialogOpen(false);
-        setFormData({
-          title: "",
-          message: "",
-          targetAudience: "all",
-          scheduledFor: "",
-        });
-        fetchData();
-      }
-    } catch (error) {
-      toast.error("Failed to send notification");
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const handleSendScheduled = async (id) => {
-    try {
-      await notificationsAPI.sendScheduled(id);
-      toast.success("Notification sent");
-      fetchData();
-    } catch (error) {
-      toast.error("Failed to send notification");
-    }
-  };
-
-  const handleCancelScheduled = async (id) => {
-    try {
-      await notificationsAPI.cancelScheduled(id);
-      toast.success("Notification cancelled");
-      fetchData();
-    } catch (error) {
-      toast.error("Failed to cancel notification");
-    }
-  };
-
-  
-  const scheduledWithActions = scheduled.map((item) => ({
-    ...item,
-    onSend: handleSendScheduled,
-    onCancel: handleCancelScheduled,
-  }));
+  const {
+    loading,
+    refreshing,
+    createDialogOpen,
+    setCreateDialogOpen,
+    previewDialogOpen,
+    setPreviewDialogOpen,
+    sending,
+    generatingAI,
+    statistics,
+    history,
+    scheduledWithActions,
+    formData,
+    handleRefresh,
+    handleInputChange,
+    handleGenerateAI,
+    handleSendNotification,
+  } = useAdminNotifications();
 
   return (
     <div className="p-6 space-y-6">
@@ -505,9 +357,9 @@ export default function NotificationManagementPage() {
           <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="scheduled">
             Scheduled
-            {scheduled.length > 0 && (
+            {scheduledWithActions.length > 0 && (
               <Badge variant="secondary" className="ml-2">
-                {scheduled.length}
+                {scheduledWithActions.length}
               </Badge>
             )}
           </TabsTrigger>

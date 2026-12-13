@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -17,8 +17,8 @@ export const generateReport = async (options = {}) => {
     } = options;
 
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/instructor/analytics/report`,
+    const response = await apiClient.post(
+      `/api/instructor/analytics/report`,
       {
         startDate,
         endDate,

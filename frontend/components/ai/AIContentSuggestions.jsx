@@ -1,50 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useContentSuggestions } from "@/hooks/ai/useAiWidgets";
 
-export default function AIContentSuggestions({ contentType = "course", onApplySuggestion }) {
-  const [prompt, setPrompt] = useState("");
-  const [suggestions, setSuggestions] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-
-  const generateSuggestions = async () => {
-    if (!prompt.trim()) return;
-
-    setLoading(true);
-    try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`${API_URL}/api/ai/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          message: `Generate ${contentType} content suggestions for: ${prompt}`,
-          context: {
-            page: "content-creation",
-            data: { contentType },
-          },
-        }),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setSuggestions(data.response);
-      }
-    } catch (error) {
-      console.error("Error generating suggestions:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function AIContentSuggestions({
+  contentType = "course",
+  onApplySuggestion,
+}) {
+  const { prompt, setPrompt, suggestions, loading, generateSuggestions } =
+    useContentSuggestions(contentType);
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
       <h3 className="text-lg font-semibold mb-4">AI Content Assistant</h3>
-      
+
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getApiBaseUrl 
 } from "@/lib/utils/apiHelpers";
@@ -15,8 +15,8 @@ const forgotPassword = async (email) => {
   }
   
   try {
-    const response = await axios.post(
-      `${API_URL}/api/auth/forgot-password`,
+    const response = await apiClient.post(
+      `/api/auth/forgot-password`,
       { email }
     );
     return response.data;

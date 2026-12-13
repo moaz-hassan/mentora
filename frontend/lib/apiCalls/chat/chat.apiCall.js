@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -10,7 +10,7 @@ const API_URL = getApiBaseUrl();
 export const getUserChatRooms = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/chat/user/rooms`, { headers });
+    const response = await apiClient.get(`/api/chat/user/rooms`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -20,8 +20,8 @@ export const getUserChatRooms = async () => {
 export const getRoomMessages = async (roomId, limit = 50, offset = 0) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
-      `${API_URL}/api/chat/rooms/${roomId}/messages/paginated?limit=${limit}&offset=${offset}`,
+    const response = await apiClient.get(
+      `/api/chat/rooms/${roomId}/messages/paginated?limit=${limit}&offset=${offset}`,
       { headers }
     );
     return response.data;
@@ -34,8 +34,8 @@ export const getRoomMessages = async (roomId, limit = 50, offset = 0) => {
 export const createPrivateChat = async (instructorId, courseId = null) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/chat/private`,
+    const response = await apiClient.post(
+      `/api/chat/private`,
       { instructorId, courseId },
       { headers }
     );
@@ -49,8 +49,8 @@ export const createPrivateChat = async (instructorId, courseId = null) => {
 export const markChatAsRead = async (roomId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(
-      `${API_URL}/api/chat/rooms/${roomId}/read`,
+    const response = await apiClient.put(
+      `/api/chat/rooms/${roomId}/read`,
       {},
       { headers }
     );
@@ -63,7 +63,7 @@ export const markChatAsRead = async (roomId) => {
 export const getUnreadCount = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/chat/unread-count`, { headers });
+    const response = await apiClient.get(`/api/chat/unread-count`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -74,8 +74,8 @@ export const getUnreadCount = async () => {
 export const sendMessage = async (roomId, message) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/chat/messages`,
+    const response = await apiClient.post(
+      `/api/chat/messages`,
       { room_id: roomId, message },
       { headers }
     );
@@ -88,8 +88,8 @@ export const sendMessage = async (roomId, message) => {
 export const joinChat = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/chat/join`,
+    const response = await apiClient.post(
+      `/api/chat/join`,
       { courseId },
       { headers }
     );
@@ -102,8 +102,8 @@ export const joinChat = async (courseId) => {
 export const checkChatMembership = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
-      `${API_URL}/api/chat/membership/${courseId}`,
+    const response = await apiClient.get(
+      `/api/chat/membership/${courseId}`,
       { headers }
     );
     return response.data;

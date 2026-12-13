@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search,
   BookOpen,
@@ -17,22 +17,13 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useInstructorSearch } from "@/hooks/instructor/useInstructorStudio";
 
 export default function InstructorSearchPage() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
-  const [results, setResults] = useState({
-    pages: [],
-    courses: [],
-    actions: [],
-    help: [],
-  });
-  const [loading, setLoading] = useState(false);
-  const [recentSearches, setRecentSearches] = useState([]);
 
-  
-  const searchableItems = {
+  const searchableItems = useMemo(
+    () => ({
     pages: [
       {
         title: "Dashboard Overview",
@@ -151,86 +142,21 @@ export default function InstructorSearchPage() {
         keywords: ["communication", "students", "chat", "messages", "engagement"],
       },
     ],
-  };
+  }),
+    [router]
+  );
 
-  useEffect(() => {
-    
-    const saved = localStorage.getItem("recentSearches");
-    if (saved) {
-      setRecentSearches(JSON.parse(saved));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (searchQuery) {
-      performSearch(searchQuery);
-    } else {
-      setResults({ pages: [], courses: [], actions: [], help: [] });
-    }
-  }, [searchQuery]);
-
-  const performSearch = (query) => {
-    setLoading(true);
-    const lowerQuery = query.toLowerCase();
-
-    
-    const matchedPages = searchableItems.pages.filter(
-      (item) =>
-        item.title.toLowerCase().includes(lowerQuery) ||
-        item.description.toLowerCase().includes(lowerQuery) ||
-        item.keywords.some((keyword) => keyword.includes(lowerQuery))
-    );
-
-    
-    const matchedActions = searchableItems.actions.filter(
-      (item) =>
-        item.title.toLowerCase().includes(lowerQuery) ||
-        item.description.toLowerCase().includes(lowerQuery) ||
-        item.keywords.some((keyword) => keyword.includes(lowerQuery))
-    );
-
-    
-    const matchedHelp = searchableItems.help.filter(
-      (item) =>
-        item.title.toLowerCase().includes(lowerQuery) ||
-        item.description.toLowerCase().includes(lowerQuery) ||
-        item.keywords.some((keyword) => keyword.includes(lowerQuery))
-    );
-
-    setResults({
-      pages: matchedPages,
-      actions: matchedActions,
-      help: matchedHelp,
-      courses: [], 
-    });
-
-    setLoading(false);
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      saveRecentSearch(searchQuery);
-      router.push(`/dashboard/instructor/search?q=${encodeURIComponent(searchQuery)}`);
-    }
-  };
-
-  const saveRecentSearch = (query) => {
-    const updated = [query, ...recentSearches.filter((s) => s !== query)].slice(0, 5);
-    setRecentSearches(updated);
-    localStorage.setItem("recentSearches", JSON.stringify(updated));
-  };
-
-  const clearRecentSearches = () => {
-    setRecentSearches([]);
-    localStorage.removeItem("recentSearches");
-  };
-
-  const totalResults =
-    results.pages.length +
-    results.actions.length +
-    results.help.length +
-    results.courses.length;
+  const {
+    searchQuery,
+    setSearchQuery,
+    results,
+    loading,
+    recentSearches,
+    handleSearch,
+    saveRecentSearch,
+    clearRecentSearches,
+    totalResults,
+  } = useInstructorSearch(searchableItems);
 
   return (
     <div className="p-6 space-y-6">

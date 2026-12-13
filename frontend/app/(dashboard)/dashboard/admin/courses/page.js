@@ -1,176 +1,40 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { toast } from "sonner";
 import { Search, BookOpen } from "lucide-react";
-import {
-  getAdminCourses,
-  getPendingCourses,
-  approveCourse,
-  rejectCourse,
-  deleteCourse,
-  getCourseDetails,
-  toggleFeatured,
-} from "@/lib/apiCalls/admin/courses.apiCall";
 import { AdminCourseView } from "@/components/admin/courses/AdminCourseView";
 import { AdminCourseCard } from "@/components/admin/courses/AdminCourseCard";
 import { CourseApprovalDialog } from "@/components/admin/courses/CourseApprovalDialog";
+import { useAdminCoursesManagement } from "@/hooks/admin/useAdminCourses";
 
 export default function CoursesManagementPage() {
-  const [activeTab, setActiveTab] = useState("pending");
-  const [viewMode, setViewMode] = useState("list");
-  const [previewCourse, setPreviewCourse] = useState(null);
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-  const [action, setAction] = useState(null);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    fetchCourses();
-  }, [activeTab]);
-
-  const fetchCourses = async () => {
-    setLoading(true);
-    try {
-      const result = activeTab === "pending"
-        ? await getPendingCourses()
-        : await getAdminCourses();
-
-      if (result.success) {
-        setCourses(result.data.data || result.data || []);
-      } else {
-        toast.error(result.error || "Failed to fetch courses");
-        setCourses([]);
-      }
-    } catch (error) {
-      console.error("Error fetching courses:", error);
-      toast.error("Failed to fetch courses");
-      setCourses([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleApprove = async (courseId) => {
-    try {
-      const result = await approveCourse(courseId);
-      if (result.success) {
-        toast.success(result.message || "Course approved successfully");
-        setCourses((prev) => prev.filter((c) => c.id !== courseId));
-        setShowModal(false);
-        setSelectedCourse(null);
-        if (viewMode === "preview") setViewMode("list");
-      } else {
-        toast.error(result.error || "Failed to approve course");
-      }
-    } catch (error) {
-      console.error("Error approving course:", error);
-      toast.error("Failed to approve course");
-    }
-  };
-
-  const handleReject = async (courseId) => {
-    if (rejectionReason.length < 10) {
-      toast.error("Rejection reason must be at least 10 characters");
-      return;
-    }
-
-    try {
-      const result = await rejectCourse(courseId, rejectionReason);
-      if (result.success) {
-        toast.success(result.message || "Course rejected");
-        setCourses((prev) => prev.filter((c) => c.id !== courseId));
-        setShowModal(false);
-        setSelectedCourse(null);
-        setRejectionReason("");
-        if (viewMode === "preview") setViewMode("list");
-      } else {
-        toast.error(result.error || "Failed to reject course");
-      }
-    } catch (error) {
-      console.error("Error rejecting course:", error);
-      toast.error("Failed to reject course");
-    }
-  };
-
-  const handleDelete = async (courseId) => {
-    if (!confirm("Are you sure you want to delete this course?")) return;
-
-    try {
-      const result = await deleteCourse(courseId);
-      if (result.success) {
-        toast.success(result.message || "Course deleted successfully");
-        setCourses((prev) => prev.filter((c) => c.id !== courseId));
-      } else {
-        toast.error(result.error || "Failed to delete course");
-      }
-    } catch (error) {
-      console.error("Error deleting course:", error);
-      toast.error("Failed to delete course");
-    }
-  };
-
-  const handlePreview = async (courseId) => {
-    setLoading(true);
-    try {
-      const result = await getCourseDetails(courseId);
-      if (result.success) {
-        setPreviewCourse(result.data.data || result.data);
-        setViewMode("preview");
-      } else {
-        toast.error(result.error || "Failed to load course details");
-      }
-    } catch (error) {
-      console.error("Error loading course details:", error);
-      toast.error("Failed to load course details");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const openModal = (course, actionType) => {
-    setSelectedCourse(course);
-    setAction(actionType);
-    setShowModal(true);
-  };
-
-  const handleModalClose = (open) => {
-    if (!open) {
-      setShowModal(false);
-      setSelectedCourse(null);
-      setRejectionReason("");
-    }
-  };
-
-  const handleAIAnalysisComplete = (courseId, analysisData) => {
-    setCourses((prev) =>
-      prev.map((c) => (c.id === courseId ? { ...c, ai_analysis: analysisData } : c))
-    );
-  };
-
-  const handleToggleFeatured = async (courseId, isFeatured) => {
-    try {
-      const result = await toggleFeatured(courseId);
-      if (result.success) {
-        toast.success(result.message || (isFeatured ? "Course marked as featured" : "Course removed from featured"));
-        setCourses((prev) =>
-          prev.map((c) => (c.id === courseId ? { ...c, is_featured: isFeatured } : c))
-        );
-      } else {
-        toast.error(result.error || "Failed to update featured status");
-      }
-    } catch (error) {
-      console.error("Error toggling featured:", error);
-      toast.error("Failed to update featured status");
-    }
-  };
+  const {
+    activeTab,
+    setActiveTab,
+    viewMode,
+    setViewMode,
+    previewCourse,
+    courses,
+    loading,
+    selectedCourse,
+    showModal,
+    action,
+    rejectionReason,
+    setRejectionReason,
+    search,
+    setSearch,
+    handleApprove,
+    handleReject,
+    handleDelete,
+    handlePreview,
+    openModal,
+    handleModalClose,
+    handleAIAnalysisComplete,
+    handleToggleFeatured,
+  } = useAdminCoursesManagement();
 
   const filteredCourses = courses.filter(
     (course) =>
-      course.title.toLowerCase().includes(search.toLowerCase()) ||
+      course.title?.toLowerCase().includes(search.toLowerCase()) ||
       course.instructor?.name?.toLowerCase().includes(search.toLowerCase())
   );
 

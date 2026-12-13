@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -9,7 +9,7 @@ const API_URL = getApiBaseUrl();
 export const categoriesAPI = {
   getAll: async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/categories`);
+      const response = await apiClient.get(`/api/categories`);
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -18,7 +18,7 @@ export const categoriesAPI = {
   create: async (data) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.post(`${API_URL}/api/categories`, data, { headers });
+      const response = await apiClient.post(`/api/categories`, data, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -27,7 +27,7 @@ export const categoriesAPI = {
   update: async (id, data) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.put(`${API_URL}/api/categories/${id}`, data, { headers });
+      const response = await apiClient.put(`/api/categories/${id}`, data, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -36,7 +36,7 @@ export const categoriesAPI = {
   delete: async (id) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.delete(`${API_URL}/api/categories/${id}`, { headers });
+      const response = await apiClient.delete(`/api/categories/${id}`, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -47,7 +47,7 @@ export const categoriesAPI = {
 export const subcategoriesAPI = {
   getAll: async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/subcategories`);
+      const response = await apiClient.get(`/api/subcategories`);
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -56,7 +56,7 @@ export const subcategoriesAPI = {
   create: async (data) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.post(`${API_URL}/api/subcategories`, data, { headers });
+      const response = await apiClient.post(`/api/subcategories`, data, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -65,7 +65,7 @@ export const subcategoriesAPI = {
   update: async (id, data) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.put(`${API_URL}/api/subcategories/${id}`, data, { headers });
+      const response = await apiClient.put(`/api/subcategories/${id}`, data, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -74,7 +74,7 @@ export const subcategoriesAPI = {
   delete: async (id) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.delete(`${API_URL}/api/subcategories/${id}`, { headers });
+      const response = await apiClient.delete(`/api/subcategories/${id}`, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };

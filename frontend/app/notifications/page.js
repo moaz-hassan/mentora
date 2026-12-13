@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import {
   Bell,
   Check,
@@ -9,115 +8,36 @@ import {
   Loader2,
   ArrowLeft,
 } from "lucide-react";
-import {
-  getNotifications,
-  markNotificationAsRead,
-  markAllNotificationsAsRead,
-  deleteNotification,
-} from "@/lib/apiCalls/notifications/notifications.apiCall";
 import { formatDistanceToNow, format } from "date-fns";
 import Link from "next/link";
+import { useNotificationCenter } from "@/hooks/notifications/useNotificationCenter";
+
+const TYPE_LABELS = {
+  course_update: "Course Update",
+  enrollment: "Enrollment",
+  certificate: "Certificate",
+  message: "Message",
+  payment: "Payment",
+  announcement: "Announcement",
+};
+
+const getTypeLabel = (type) => TYPE_LABELS[type] || "Alert";
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [filter, setFilter] = useState("all");
-
-  const fetchNotifications = async (pageNum = 1, append = false) => {
-    setIsLoading(true);
-    try {
-      const response = await getNotifications(pageNum, 20);
-      if (response.success) {
-        const newNotifications = response.data?.notifications || [];
-        setNotifications((prev) =>
-          append ? [...prev, ...newNotifications] : newNotifications
-        );
-        setUnreadCount(response.data?.unreadCount || 0);
-        setHasMore(newNotifications.length === 20);
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
-
-  const handleMarkAsRead = async (id) => {
-    const response = await markNotificationAsRead(id);
-    if (response.success) {
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    }
-  };
-
-  const handleMarkAllAsRead = async () => {
-    const response = await markAllNotificationsAsRead();
-    if (response.success) {
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-      setUnreadCount(0);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    const notification = notifications.find((n) => n.id === id);
-    const response = await deleteNotification(id);
-    if (response.success) {
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-      if (!notification?.is_read) {
-        setUnreadCount((prev) => Math.max(0, prev - 1));
-      }
-    }
-  };
-
-  const loadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    fetchNotifications(nextPage, true);
-  };
-
-  const getTypeLabel = (type) => {
-    switch (type) {
-      case "course_update":
-        return "Course Update";
-      case "enrollment":
-        return "Enrollment";
-      case "certificate":
-        return "Certificate";
-      case "message":
-        return "Message";
-      case "payment":
-        return "Payment";
-      case "announcement":
-        return "Announcement";
-      default:
-        return "Alert";
-    }
-  };
-
-  const filteredNotifications = notifications.filter((n) => {
-    if (filter === "unread") return !n.is_read;
-    if (filter === "read") return n.is_read;
-    return true;
-  });
-
-  const groupedNotifications = filteredNotifications.reduce(
-    (groups, notification) => {
-      const date = format(new Date(notification.created_at), "yyyy-MM-dd");
-      if (!groups[date]) groups[date] = [];
-      groups[date].push(notification);
-      return groups;
-    },
-    {}
-  );
+  const {
+    notifications,
+    unreadCount,
+    isLoading,
+    hasMore,
+    filter,
+    setFilter,
+    filteredNotifications,
+    groupedNotifications,
+    handleMarkAsRead,
+    handleMarkAllAsRead,
+    handleDelete,
+    loadMore,
+  } = useNotificationCenter({ pageSize: 20 });
 
   const getDateLabel = (dateStr) => {
     const date = new Date(dateStr);

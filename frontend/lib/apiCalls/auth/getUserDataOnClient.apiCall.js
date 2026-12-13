@@ -1,12 +1,12 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import cookies from "js-cookie";
 
 async function getUserDataOnClient() {
   const token = cookies.get("authToken");
 
   try {
-    const response = await axios.get(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/auth/me`,
+    const response = await apiClient.get(
+      `/api/auth/me`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
    

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getApiBaseUrl 
 } from "@/lib/utils/apiHelpers";
@@ -21,8 +21,8 @@ export default async function verifyEmail(token, email) {
   }
 
   try {
-    const response = await axios.post(
-      `${API_URL}/api/auth/verify-email`,
+    const response = await apiClient.post(
+      `/api/auth/verify-email`,
       {
         token,
         email,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Upload, X, AlertCircle, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,59 +13,29 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getCategories } from "@/lib/apiCalls/categories/getCategories.apiCall";
-import { getSubCategories } from "@/lib/apiCalls/categories/getSubCategories.apiCall";
 import { validateField, validationRules } from "@/lib/validation/courseValidation";
 import { toast } from "sonner";
+import { useCourseCategoriesLoader } from "@/hooks/course/useCourseFormHelpers";
 
-export function CourseDetailsForm({ 
-  courseData, 
-  setCourseData, 
-  mode = "create", 
-  onSave = null 
+export function CourseDetailsForm({
+  courseData,
+  setCourseData,
+  mode = "create",
+  onSave = null,
 }) {
-  
   const isEditMode = mode === "edit";
   const canEdit = !isEditMode || courseData?.status !== "pending_review";
-  
-  
-  const [categories, setCategories] = useState([]);
-  const [allSubCategories, setAllSubCategories] = useState([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [categoriesError, setCategoriesError] = useState(null);
-  
-  
+
+  const {
+    categories,
+    allSubCategories,
+    categoriesLoading,
+    categoriesError,
+    fetchCategoriesAndSubCategories,
+  } = useCourseCategoriesLoader();
+
   const [validationErrors, setValidationErrors] = useState({});
-  
-  
   const [saving, setSaving] = useState(false);
-
-  
-  useEffect(() => {
-    fetchCategoriesAndSubCategories();
-  }, []);
-
-  const fetchCategoriesAndSubCategories = async () => {
-    try {
-      setCategoriesLoading(true);
-      setCategoriesError(null);
-
-      
-      const [categoriesResponse, subCategoriesResponse] = await Promise.all([
-        getCategories(),
-        getSubCategories(),
-      ]);
-
-      setCategories(categoriesResponse.data || []);
-      setAllSubCategories(subCategoriesResponse.data || []);
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-      setCategoriesError(error.message || "Failed to load categories");
-      toast.error("Failed to load categories. Please try again.");
-    } finally {
-      setCategoriesLoading(false);
-    }
-  };
 
   
   const filteredSubCategories = courseData?.category

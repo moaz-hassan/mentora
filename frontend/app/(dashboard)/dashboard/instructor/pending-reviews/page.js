@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Clock,
@@ -9,37 +8,15 @@ import {
   FileText,
   RefreshCw,
 } from "lucide-react";
-import { getAllInstructorCourses } from "@/lib/apiCalls/instructor/getAllInstructorCourses.apiCall";
+import { useInstructorPendingReviews } from "@/hooks/instructor/useInstructorStudio";
+import { formatDate as formatDateUtil } from "@/lib/utils/formatters";
+
+const formatDate = (dateString) =>
+  formatDateUtil(dateString, { month: "long" });
 
 export default function PendingReviewsPage() {
-  const [pendingCourses, setPendingCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchPendingCourses();
-  }, []);
-
-  const fetchPendingCourses = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await getAllInstructorCourses();
-      const allCourses = response.data || [];
-      const pending = allCourses.filter(
-        (course) =>
-          course.status === "pending" ||
-          course.status === "pending_review" ||
-          course.status === "under_review"
-      );
-      setPendingCourses(pending);
-    } catch (err) {
-      console.error("Error fetching pending courses:", err);
-      setError("Failed to load pending courses. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { pendingCourses, loading, error, fetchPendingCourses } =
+    useInstructorPendingReviews();
 
   const getStatusConfig = (status) => {
     if (status === "under_review") {
@@ -56,15 +33,6 @@ export default function PendingReviewsPage() {
       label: "Pending Review",
       description: "Your course is queued for editorial & technical review.",
     };
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
   };
 
   if (loading) {

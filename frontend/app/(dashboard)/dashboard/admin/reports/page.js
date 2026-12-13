@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import {
   AlertCircle,
@@ -11,16 +10,13 @@ import {
   Eye,
   MessageSquare,
   Download,
-  User,
   GraduationCap,
   UserCheck,
   FileText,
   Send,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +31,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -51,146 +46,31 @@ import { Separator } from "@/components/ui/separator";
 import {
   AnalyticsCard,
   DataTable,
-  FilterBar,
 } from "@/components/admin/shared";
-import { 
-  getReports, 
-  getReportsStats, 
-  updateReportStatus, 
-  addReportNotes, 
-  resolveReport 
-} from "@/lib/apiCalls/admin/reports.apiCall";
+import { useAdminReports } from "@/hooks/admin/useAdminReports";
 
 export default function ReportsManagementPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [reports, setReports] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [filters, setFilters] = useState({
-    reporterType: "all",
-    status: "all",
-    priority: "all",
-  });
-
-  
-  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [internalNote, setInternalNote] = useState("");
-  const [resolutionDetails, setResolutionDetails] = useState("");
-  const [updating, setUpdating] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const filterParams = {};
-      if (filters.reporterType !== "all") filterParams.type = filters.reporterType;
-      if (filters.status !== "all") filterParams.status = filters.status;
-      if (filters.priority !== "all") filterParams.priority = filters.priority;
-
-      const [reportsResult, statsResult] = await Promise.all([
-        getReports(filterParams),
-        getReportsStats(),
-      ]);
-
-      if (reportsResult.success) {
-        setReports(reportsResult.reports || reportsResult.data?.reports || []);
-      } else {
-        toast.error(reportsResult.error || "Failed to load reports");
-        setReports([]);
-      }
-
-      if (statsResult.success) {
-        setStats(statsResult.stats || statsResult.data?.stats || null);
-      } else {
-        setStats(null);
-      }
-    } catch (error) {
-      console.error("Error fetching reports:", error);
-      toast.error("Failed to load reports");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchData();
-    toast.success("Reports refreshed");
-  };
-
-  const handleViewDetails = (report) => {
-    setSelectedReport(report);
-    setInternalNote("");
-    setResolutionDetails("");
-    setDetailDialogOpen(true);
-  };
-
-  const handleUpdateStatus = async (newStatus) => {
-    if (!selectedReport) return;
-
-    setUpdating(true);
-    try {
-      const result = await updateReportStatus(selectedReport.id, newStatus);
-      if (result.success) {
-        toast.success(result.message || "Status updated");
-        fetchData();
-        setSelectedReport({ ...selectedReport, status: newStatus });
-      } else {
-        toast.error(result.error || "Failed to update status");
-      }
-    } catch (error) {
-      toast.error("Failed to update status");
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleAddNote = async () => {
-    if (!selectedReport || !internalNote.trim()) return;
-
-    setUpdating(true);
-    try {
-      const result = await addReportNotes(selectedReport.id, internalNote);
-      if (result.success) {
-        toast.success(result.message || "Note added");
-        setInternalNote("");
-        fetchData();
-      } else {
-        toast.error(result.error || "Failed to add note");
-      }
-    } catch (error) {
-      toast.error("Failed to add note");
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleResolve = async () => {
-    if (!selectedReport || !resolutionDetails.trim()) {
-      toast.error("Please provide resolution details");
-      return;
-    }
-
-    setUpdating(true);
-    try {
-      const result = await resolveReport(selectedReport.id, resolutionDetails);
-      if (result.success) {
-        toast.success(result.message || "Report resolved");
-        setDetailDialogOpen(false);
-        fetchData();
-      } else {
-        toast.error(result.error || "Failed to resolve report");
-      }
-    } catch (error) {
-      toast.error("Failed to resolve report");
-    } finally {
-      setUpdating(false);
-    }
-  };
+  const {
+    loading,
+    refreshing,
+    reports,
+    stats,
+    filters,
+    setFilters,
+    detailDialogOpen,
+    setDetailDialogOpen,
+    selectedReport,
+    internalNote,
+    setInternalNote,
+    resolutionDetails,
+    setResolutionDetails,
+    updating,
+    handleRefresh,
+    handleViewDetails,
+    handleUpdateStatus,
+    handleAddNote,
+    handleResolve,
+  } = useAdminReports();
 
   const getStatusIcon = (status) => {
     const icons = {

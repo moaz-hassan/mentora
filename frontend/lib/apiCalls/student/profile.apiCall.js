@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -10,7 +10,7 @@ const API_URL = getApiBaseUrl();
 export const getUserProfile = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/profile`, { headers });
+    const response = await apiClient.get(`/api/profile`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -21,8 +21,8 @@ export const getUserProfile = async () => {
 export const updateUserProfile = async (profileData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(
-      `${API_URL}/api/profile`,
+    const response = await apiClient.put(
+      `/api/profile`,
       profileData,
       { headers }
     );
@@ -36,7 +36,7 @@ export const updateUserProfile = async (profileData) => {
 export const getNotificationPreferences = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/users/notification-preferences`, { headers });
+    const response = await apiClient.get(`/api/users/notification-preferences`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -47,8 +47,8 @@ export const getNotificationPreferences = async () => {
 export const updateNotificationPreferences = async (preferences) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(
-      `${API_URL}/api/users/notification-preferences`,
+    const response = await apiClient.put(
+      `/api/users/notification-preferences`,
       preferences,
       { headers }
     );
@@ -62,8 +62,8 @@ export const updateNotificationPreferences = async (preferences) => {
 export const changePassword = async (currentPassword, newPassword, confirmPassword) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/auth/change-password`,
+    const response = await apiClient.post(
+      `/api/auth/change-password`,
       { currentPassword, newPassword },
       { headers }
     );

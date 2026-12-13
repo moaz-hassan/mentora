@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -11,7 +11,7 @@ export const settingsAPI = {
   getAll: async () => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.get(`${API_URL}/api/admin/settings`, { headers });
+      const response = await apiClient.get(`/api/admin/settings`, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -31,8 +31,8 @@ export const settingsAPI = {
         });
       });
 
-      const response = await axios.post(
-        `${API_URL}/api/admin/settings/bulk`, 
+      const response = await apiClient.post(
+        `/api/admin/settings/bulk`, 
         { updates }, 
         { headers }
       );

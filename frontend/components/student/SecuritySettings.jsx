@@ -1,9 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -14,87 +10,20 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
-import axios from "axios";
-import { getApiBaseUrl, getAuthHeaders } from "@/lib/utils/apiHelpers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-const API_URL = getApiBaseUrl();
-
-const passwordSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
+import { useSecuritySettings } from "@/hooks/auth/useSecuritySettings";
 
 export default function SecuritySettings({ user }) {
-  const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
-
-  const form = useForm({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-  });
-
-  const onSubmit = async (data) => {
-    setIsLoading(true);
-    try {
-      await axios.post(
-        `${API_URL}/api/auth/change-password`,
-        {
-          currentPassword: data.currentPassword,
-          newPassword: data.newPassword,
-        },
-        { headers: getAuthHeaders(), withCredentials: true }
-      );
-      toast({
-        title: "Password updated",
-        description: "Your password has been changed successfully.",
-      });
-      form.reset();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error.response?.data?.message || "Failed to update password.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleResendVerification = async () => {
-    setIsVerifying(true);
-    try {
-      await axios.post(
-        `${API_URL}/api/auth/resend-verification`,
-        { email: user?.email },
-        { headers: getAuthHeaders(), withCredentials: true }
-      );
-      toast({
-        title: "Email sent",
-        description: "Verification email has been sent to your inbox.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error.response?.data?.message || "Failed to send email.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsVerifying(false);
-    }
-  };
+  const { form, isLoading, isVerifying, onSubmit, handleResendVerification } =
+    useSecuritySettings(user);
 
   return (
     <div className="space-y-6">
@@ -127,7 +56,9 @@ export default function SecuritySettings({ user }) {
                   onClick={handleResendVerification}
                   disabled={isVerifying}
                 >
-                  {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isVerifying && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   Resend Verification Email
                 </Button>
               </AlertDescription>
@@ -187,7 +118,9 @@ export default function SecuritySettings({ user }) {
               />
               <div className="flex justify-end">
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isLoading && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   Update Password
                 </Button>
               </div>

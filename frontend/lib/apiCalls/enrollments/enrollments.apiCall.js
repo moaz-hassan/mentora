@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -10,7 +10,7 @@ const API_URL = getApiBaseUrl();
 export default async function getUserEnrollments() {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/enrollments`, { headers });
+    const response = await apiClient.get(`/api/enrollments`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -21,7 +21,7 @@ export default async function getUserEnrollments() {
 export const getEnrollmentById = async (enrollmentId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/enrollments/${enrollmentId}`, { headers });
+    const response = await apiClient.get(`/api/enrollments/${enrollmentId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -32,8 +32,8 @@ export const getEnrollmentById = async (enrollmentId) => {
 export const createEnrollment = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/enrollments`,
+    const response = await apiClient.post(
+      `/api/enrollments`,
       { courseId },
       { headers }
     );

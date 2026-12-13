@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getAuthHeaders, getApiBaseUrl } from "@/lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
@@ -7,7 +7,7 @@ const API_URL = getApiBaseUrl();
 export const getStatistics = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/notifications/statistics`, { headers });
+    const response = await apiClient.get(`/api/admin/notifications/statistics`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error fetching notification statistics:", error);
@@ -22,7 +22,7 @@ export const getStatistics = async () => {
 export const getHistory = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/notifications/history`, { 
+    const response = await apiClient.get(`/api/admin/notifications/history`, { 
       headers,
       params 
     });
@@ -40,7 +40,7 @@ export const getHistory = async (params = {}) => {
 export const getScheduled = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/notifications/scheduled`, { headers });
+    const response = await apiClient.get(`/api/admin/notifications/scheduled`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error fetching scheduled notifications:", error);
@@ -55,7 +55,7 @@ export const getScheduled = async () => {
 export const broadcast = async (notificationData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/notifications/broadcast`, notificationData, { headers });
+    const response = await apiClient.post(`/api/admin/notifications/broadcast`, notificationData, { headers });
     return response.data;
   } catch (error) {
     console.error("Error broadcasting notification:", error);
@@ -67,7 +67,7 @@ export const broadcast = async (notificationData) => {
 export const sendScheduled = async (notificationId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/notifications/scheduled/${notificationId}/send`, {}, { headers });
+    const response = await apiClient.post(`/api/admin/notifications/scheduled/${notificationId}/send`, {}, { headers });
     return response.data;
   } catch (error) {
     console.error("Error sending scheduled notification:", error);
@@ -79,7 +79,7 @@ export const sendScheduled = async (notificationId) => {
 export const cancelScheduled = async (notificationId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/api/admin/notifications/scheduled/${notificationId}`, { headers });
+    const response = await apiClient.delete(`/api/admin/notifications/scheduled/${notificationId}`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error cancelling scheduled notification:", error);
@@ -91,7 +91,7 @@ export const cancelScheduled = async (notificationId) => {
 export const getTemplates = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/notifications/templates`, { headers });
+    const response = await apiClient.get(`/api/admin/notifications/templates`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error fetching notification templates:", error);
@@ -106,7 +106,7 @@ export const getTemplates = async () => {
 export const createTemplate = async (templateData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/notifications/templates`, templateData, { headers });
+    const response = await apiClient.post(`/api/admin/notifications/templates`, templateData, { headers });
     return response.data;
   } catch (error) {
     console.error("Error creating template:", error);

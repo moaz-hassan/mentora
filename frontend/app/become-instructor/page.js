@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   GraduationCap,
   BookOpen,
@@ -14,9 +12,7 @@ import {
   Sparkles,
   Info,
 } from "lucide-react";
-import { becomeInstructor } from "@/lib/apiCalls/users/becomeInstructor.apiCall";
-import { toast } from "sonner";
-import Cookies from "js-cookie";
+import { useBecomeInstructor } from "@/hooks/profile/useProfilePage";
 
 const BENEFITS = [
   {
@@ -46,36 +42,7 @@ const BENEFITS = [
 ];
 
 export default function BecomeInstructorPage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  const handleBecomeInstructor = async () => {
-    setLoading(true);
-    try {
-      const response = await becomeInstructor();
-
-      if (response.success) {
-        setSuccess(true);
-        toast.success(response.message);
-
-        const userData = JSON.parse(Cookies.get("user") || "{}");
-        userData.role = "instructor";
-        Cookies.set("user", JSON.stringify(userData));
-
-        setTimeout(() => {
-          router.push("/dashboard/instructor");
-        }, 1800);
-      } else {
-        toast.error(response.message || "Failed to become instructor");
-      }
-    } catch (error) {
-      console.error("Error:", error);
-      toast.error("An error occurred. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { loading, success, handleBecomeInstructor } = useBecomeInstructor();
 
   if (success) {
     return (

@@ -1,10 +1,10 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api`;
 
 export const createChapter = async (chapterData, token) => {
   try {
-    const response = await axios.post(`${API_URL}/chapters`, chapterData, {
+    const response = await apiClient.post(`${API_URL}/chapters`, chapterData, {
       headers: {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` }),

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthToken,
   getAuthHeaders,
@@ -19,8 +19,8 @@ export default async function courseSaveDraftApiCall(courseId) {
       };
     }
 
-    const response = await axios.post(
-      `${API_URL}/api/courses/${courseId}/save-draft`,
+    const response = await apiClient.post(
+      `/api/courses/${courseId}/save-draft`,
       {},
       { headers }
     );

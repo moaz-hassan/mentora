@@ -1,6 +1,6 @@
 import { Upload, X } from "lucide-react";
 
-import { formatFileSize } from "@/lib/apiCalls/cloudinary/formatFileSize";
+import { formatFileSize } from "@/lib/utils/formatters";
 
 export function VideoUploadProgress({ 
   isVisible, 

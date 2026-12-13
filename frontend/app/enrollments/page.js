@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Select,
@@ -12,69 +11,25 @@ import {
 import { Search, BookOpen, Award, Clock, ChevronRight, Home, ArrowRight } from "lucide-react";
 import EnrollmentCard from "@/components/pages/enrollments/EnrollmentCard";
 import ViewToggle from "@/components/pages/enrollments/ViewToggle";
-import { getMyEnrollments } from "@/lib/apiCalls/enrollments/enrollment.service";
-import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMyEnrollments } from "@/hooks/enrollments/useStudentEnrollments";
 
 export default function EnrollmentsPage() {
-  const [viewMode, setViewMode] = useState("grid");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filter, setFilter] = useState("recent");
-  const [statusTab, setStatusTab] = useState("all");
-  const [enrollments, setEnrollments] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchEnrollments = async () => {
-      try {
-        const response = await getMyEnrollments();
-        if (response.success) {
-          setEnrollments(response.data || []);
-        } else {
-          toast.error(response.message || "Failed to fetch enrollments");
-        }
-      } catch (error) {
-        toast.error("An error occurred while fetching enrollments");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEnrollments();
-  }, []);
-
-  const completedCount = enrollments.filter(
-    (e) =>
-      e.progress === 100 ||
-      e.progress?.completionPercentage === 100 ||
-      e.completed_at
-  ).length;
-  const inProgressCount = enrollments.length - completedCount;
-
-  const filteredEnrollments = enrollments
-    .filter((enrollment) => {
-      const matchesSearch = enrollment.Course?.title
-        ?.toLowerCase()
-        .includes(searchQuery.toLowerCase());
-      const isCompleted =
-        enrollment.progress === 100 ||
-        enrollment.progress?.completionPercentage === 100 ||
-        Boolean(enrollment.completed_at);
-      if (statusTab === "completed") return matchesSearch && isCompleted;
-      if (statusTab === "in-progress") return matchesSearch && !isCompleted;
-      return matchesSearch;
-    })
-    .sort((a, b) => {
-      if (filter === "recent") {
-        const dateA = new Date(a.progress?.lastAccessed || a.updated_at || 0);
-        const dateB = new Date(b.progress?.lastAccessed || b.updated_at || 0);
-        return dateB - dateA;
-      }
-      if (filter === "title") {
-        return (a.Course?.title || "").localeCompare(b.Course?.title || "");
-      }
-      return 0;
-    });
+  const {
+    viewMode,
+    setViewMode,
+    searchQuery,
+    setSearchQuery,
+    filter,
+    setFilter,
+    statusTab,
+    setStatusTab,
+    enrollments,
+    loading,
+    completedCount,
+    inProgressCount,
+    filteredEnrollments,
+  } = useMyEnrollments();
 
   return (
     <div className="flex flex-col bg-canvas text-ink">

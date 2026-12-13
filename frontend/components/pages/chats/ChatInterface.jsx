@@ -1,96 +1,21 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import chat from "@/lib/apiCalls/ai/chat.apiCall";
-import getExamples from "@/lib/apiCalls/ai/getExamples.apiCall";
+import { useAiChatInterface } from "@/hooks/ai/useFloatingAdvisor";
 
 export default function ChatInterface({ userRole, contextType, contextData = {} }) {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [exampleQuestions, setExampleQuestions] = useState([]);
-  const messagesEndRef = useRef(null);
-  const inputRef = useRef(null);
+  const {
+    messages,
+    input,
+    setInput,
+    loading,
+    exampleQuestions,
+    messagesEndRef,
+    inputRef,
+    sendMessage,
+    handleSubmit,
+  } = useAiChatInterface({ userRole, contextType, contextData });
 
-  useEffect(() => {
-    
-    inputRef.current?.focus();
-
-    
-    fetchExampleQuestions();
-  }, [userRole]);
-
-  useEffect(() => {
-    
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const fetchExampleQuestions = async () => {
-    try {
-      const data = await getExamples();
-      if (data.success) {
-        setExampleQuestions(data.examples);
-      }
-    } catch (error) {
-      console.error("Error fetching examples:", error);
-    }
-  };
-
-  const sendMessage = async (messageText) => {
-    if (!messageText.trim()) return;
-
-    const userMessage = {
-      role: "user",
-      content: messageText,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const data = await chat(messageText, {
-        page: contextType,
-        data: contextData,
-      });
-
-      if (data.success) {
-        const aiMessage = {
-          role: "assistant",
-          content: data.response,
-          timestamp: new Date(data.timestamp),
-        };
-        setMessages((prev) => [...prev, aiMessage]);
-      } else {
-        throw new Error(data.error || "Failed to get response");
-      }
-    } catch (error) {
-      console.error("Error sending message:", error);
-      const errorMessage = {
-        role: "assistant",
-        content: "Sorry, I encountered an error. Please try again.",
-        timestamp: new Date(),
-        isError: true,
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    sendMessage(input);
-  };
-
-  const handleExampleClick = (example) => {
-    sendMessage(example);
-  };
+  const handleExampleClick = (example) => sendMessage(example);
 
   return (
     <div className="flex flex-col h-[600px] bg-white rounded-lg shadow-lg">

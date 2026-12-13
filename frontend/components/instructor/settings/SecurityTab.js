@@ -1,28 +1,10 @@
-import { useState } from "react";
 import { Lock, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import forgotPassword from "@/lib/apiCalls/auth/forgotPassword.apiCall";
+import { useInstructorSecurityTab } from "@/hooks/instructor/useInstructorStudio";
 
 export default function SecurityTab({ user }) {
-  const [saving, setSaving] = useState(false);
-  
-  const handlePasswordReset = async () => {
-    setSaving(true);
-    try {
-      const response = await forgotPassword(user.email);
-      if (response.success) {
-        toast.success("Password reset link sent to your email!");
-      }
-    } catch (error) {
-      toast.error(
-        error.message || "Failed to send reset link. Please try again."
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { saving, handlePasswordReset } = useInstructorSecurityTab(user);
 
   return (
     <Card>
@@ -41,8 +23,8 @@ export default function SecurityTab({ user }) {
                 Change Password
               </h3>
               <p className="text-sm text-gray-600 dark:text-neutral-400">
-                To change your password, we'll send a secure reset link to your
-                email address.
+                To change your password, we&apos;ll send a secure reset link to
+                your email address.
               </p>
             </div>
           </div>

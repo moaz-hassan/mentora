@@ -1,85 +1,24 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Download, FileText, Calendar, Loader2 } from "lucide-react";
-import { generateReport } from "@/lib/apiCalls/analytics/generateReport.apiCall";
-import { getAllInstructorCourses } from "@/lib/apiCalls/instructor/getAllInstructorCourses.apiCall";
-import { generatePDF } from "@/lib/utils/pdfGenerator";
-import { generateCSV } from "@/lib/utils/csvGenerator";
+import { useReportGenerator } from "@/hooks/analytics/useReportGenerator";
 
 export default function ReportGenerator() {
-  const [dateRange, setDateRange] = useState({
-    start: "",
-    end: "",
-  });
-  const [selectedCourses, setSelectedCourses] = useState([]);
-  const [allCourses, setAllCourses] = useState([]);
-  const [format, setFormat] = useState("pdf");
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-
-  useEffect(() => {
-    fetchCourses();
-  }, []);
-
-  const fetchCourses = async () => {
-    try {
-      const response = await getAllInstructorCourses();
-      setAllCourses(response.data || []);
-    } catch (error) {
-      console.error("Error fetching courses:", error);
-    }
-  };
-
-  const handleCourseToggle = (courseId) => {
-    setSelectedCourses((prev) =>
-      prev.includes(courseId)
-        ? prev.filter((id) => id !== courseId)
-        : [...prev, courseId]
-    );
-  };
-
-  const handleSelectAll = () => {
-    if (selectedCourses.length === allCourses.length) {
-      setSelectedCourses([]);
-    } else {
-      setSelectedCourses(allCourses.map((c) => c.id));
-    }
-  };
-
-  const handleGenerate = async () => {
-    try {
-      setGenerating(true);
-      setError(null);
-
-      
-      const options = {
-        startDate: dateRange.start || null,
-        endDate: dateRange.end || null,
-        courseIds: selectedCourses.length > 0 ? selectedCourses : null,
-        anonymizeStudents: true,
-      };
-
-      
-      const response = await generateReport(options);
-      const reportData = response.data;
-
-      
-      if (format === "pdf") {
-        await generatePDF(reportData);
-      } else {
-        await generateCSV(reportData);
-      }
-
-      setGenerating(false);
-      setShowModal(false);
-    } catch (error) {
-      console.error("Error generating report:", error);
-      setError("Failed to generate report. Please try again.");
-      setGenerating(false);
-    }
-  };
+  const {
+    dateRange,
+    setDateRange,
+    selectedCourses,
+    allCourses,
+    format,
+    setFormat,
+    generating,
+    error,
+    showModal,
+    setShowModal,
+    handleCourseToggle,
+    handleSelectAll,
+    handleGenerate,
+  } = useReportGenerator();
 
   return (
     <>

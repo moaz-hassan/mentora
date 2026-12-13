@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getApiBaseUrl } from "@/lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
@@ -6,7 +6,7 @@ const API_URL = getApiBaseUrl();
 
 export default async function getRelatedCourses(courseId, category = null, limit = 4) {
   try {
-    const response = await axios.get(`${API_URL}/api/courses/${courseId}/related`, {
+    const response = await apiClient.get(`/api/courses/${courseId}/related`, {
       params: { limit }
     });
     return response.data;

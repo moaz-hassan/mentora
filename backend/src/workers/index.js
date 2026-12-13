@@ -18,6 +18,7 @@ async function bootstrapWorkers() {
       import("./loggingWorker.js"),
       import("./notificationWorker.js"),
       import("./emailWorker.js"),
+      import("./ragWorker.js"),
     ]);
 
     flushLogging = flushLoggingWorker;

@@ -1,9 +1,9 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getApiBaseUrl, getAuthHeaders } from "@/lib/utils/apiHelpers";
 
 export const createRating = async ({ courseId, rating, reviewText }) => {
   try {
-    const response = await axios.post(
+    const response = await apiClient.post(
       `${getApiBaseUrl()}/api/reviews`,
       {
         course_id: courseId,

@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:layers": "node scripts/check-layers.mjs",
+    "check:layers:strict": "node scripts/check-layers.mjs --strict"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

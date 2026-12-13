@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { updateCourseInfo } from "@/lib/apiCalls/courses/updateCourseInfo.apiCall";
-import { saveAllCourseChanges } from "@/services/courseService";
+import { saveAllCourseChanges } from "@/lib/services/courseStructure.service";
 import { toast } from "sonner";
 
 

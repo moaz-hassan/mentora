@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   UserRound,
   BookOpen,
@@ -12,23 +11,13 @@ import {
   Lock,
   Sparkles,
 } from "lucide-react";
-import useAuthStore from "@/store/authStore";
-import { useSettings } from "@/hooks/profile/useSettings";
-import { useChats } from "@/hooks/chat/useChats";
 import ChatSidebar from "@/components/pages/profile/chat/ChatSidebar";
 import ProfilePageSkeleton from "@/components/pages/profile/ProfilePageSkeleton";
 import ProfileTab from "@/components/pages/profile/tabs/ProfileTab";
 import MyLearningTab from "@/components/pages/profile/tabs/MyLearningTab";
 import AccountSettingsTab from "@/components/pages/profile/tabs/AccountSettingsTab";
 import PaymentMethodsTab from "@/components/pages/profile/tabs/PaymentMethodsTab";
-import getUserEnrollments from "@/lib/apiCalls/enrollments/enrollments.apiCall";
-
-const VALID_TABS = [
-  "profile",
-  "my-learning",
-  "account-settings",
-  "payment-methods",
-];
+import { useProfilePage } from "@/hooks/profile/useProfilePage";
 
 const TAB_ITEMS = [
   { id: "profile", label: "Profile Details", icon: UserRound },
@@ -38,19 +27,17 @@ const TAB_ITEMS = [
 ];
 
 function ProfilePageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { user, isAuthenticated } = useAuthStore();
-
-  const tabFromUrl = searchParams.get("tab");
-  const initialTab = VALID_TABS.includes(tabFromUrl) ? tabFromUrl : "profile";
-
-  const [activeTab, setActiveTab] = useState(initialTab);
-  const [enrollmentCount, setEnrollmentCount] = useState(0);
-  const [certificateCount, setCertificateCount] = useState(0);
-  const [watchHours, setWatchHours] = useState(0);
-
   const {
+    canRender,
+    activeTab,
+    handleTabChange,
+    enrollmentCount,
+    certificateCount,
+    watchHours,
+    fullName,
+    initials,
+    chatRooms,
+    chatsLoading,
     loading,
     userData,
     profileData,
@@ -59,89 +46,15 @@ function ProfilePageContent() {
     handleSocialLinkChange,
     updateAvatar,
     refetch,
-  } = useSettings();
-  const { chatRooms, loading: chatsLoading } = useChats();
+  } = useProfilePage();
 
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    if (tab && VALID_TABS.includes(tab) && tab !== activeTab) {
-      setActiveTab(tab);
-    }
-  }, [searchParams, activeTab]);
-
-  const handleTabChange = (newTab) => {
-    setActiveTab(newTab);
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", newTab);
-    router.push(url.pathname + url.search, { scroll: false });
-  };
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const response = await getUserEnrollments();
-        if (response.success) {
-          const enrollments = response.data || [];
-          setEnrollmentCount(enrollments.length);
-          const completed = enrollments.filter(
-            (e) =>
-              e.progress === 100 ||
-              e.progress?.completionPercentage === 100 ||
-              e.completed_at
-          );
-          setCertificateCount(completed.length);
-          const totalSecs = enrollments.reduce(
-            (acc, e) => acc + Number(e.progress?.totalWatchTime || 0),
-            0
-          );
-          setWatchHours(Math.round(totalSecs / 3600));
-        }
-      } catch (error) {
-        console.error("Error fetching enrollment stats:", error);
-      }
-    };
-
-    if (isAuthenticated) {
-      fetchStats();
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
-
-    if (isAuthenticated && user?.role) {
-      if (user.role === "admin") {
-        router.push("/dashboard/admin");
-        return;
-      }
-      if (user.role === "instructor") {
-        router.push("/dashboard/instructor");
-        return;
-      }
-    }
-  }, [isAuthenticated, user, router]);
-
-  if (!isAuthenticated || (user?.role && user.role !== "student")) {
+  if (!canRender) {
     return null;
   }
 
   if (loading) {
     return <ProfilePageSkeleton />;
   }
-
-  const fullName =
-    `${userData?.first_name || ""} ${userData?.last_name || ""}`.trim() ||
-    "Mentora Learner";
-
-  const initials = fullName
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   const renderTabContent = () => {
     switch (activeTab) {

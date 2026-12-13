@@ -20,6 +20,7 @@ import {
   AIInsightPanel,
 } from "@/components/admin/shared";
 import { useAdminAnalytics } from "@/hooks/admin";
+import { AdminRagOpsExplorer } from "@/components/admin/rag/AdminRagOpsExplorer";
 
 
 const revenueChartConfig = {
@@ -148,6 +149,8 @@ export default function AnalyticsDashboardPage() {
       </div>
 
       {}
+      <AdminRagOpsExplorer scope="analytics" />
+
       <AIInsightPanel
         title="AI Insights"
         insights={aiInsights}

@@ -4,6 +4,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import NotFound from "@/app/not-found";
 import getUserDataOnServer from "@/lib/apiCalls/auth/getUserDataOnServer.apiCall";
 import AuthProvider from "@/components/AuthProvider";
+import { AdminStrategistChat } from "@/components/admin/rag/AdminStrategistChat";
 
 export const metadata = {
   title: "Admin Dashboard",
@@ -37,6 +38,7 @@ export default async function AdminLayout({ children }) {
         <SiteHeader user={userData} />
         <AuthProvider>
           {children}
+          <AdminStrategistChat user={userData} />
         </AuthProvider>
       </SidebarInset>
     </SidebarProvider>

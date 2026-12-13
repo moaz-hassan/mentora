@@ -5,6 +5,7 @@ import { NotificationToastContainer } from "@/components/notifications/Notificat
 import FloatingChatWidget from "@/components/pages/chats/FloatingChatWidget";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import AuthProvider from "@/components/AuthProvider";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 import GlobalPromoBanner from "@/components/layout/GlobalPromoBanner";
 import SiteChrome from "@/components/layout/SiteChrome";
 
@@ -42,15 +43,17 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
     >
       <body className={`${inter.className} bg-canvas text-ink antialiased`}>
-        <AuthProvider>
-          <ThemeProvider>
-            <GlobalPromoBanner />
-            <ToastProvider />
-            <NotificationToastContainer />
-            <SiteChrome>{children}</SiteChrome>
-            <FloatingChatWidget />
-          </ThemeProvider>
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <ThemeProvider>
+              <GlobalPromoBanner />
+              <ToastProvider />
+              <NotificationToastContainer />
+              <SiteChrome>{children}</SiteChrome>
+              <FloatingChatWidget />
+            </ThemeProvider>
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

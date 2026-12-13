@@ -1,160 +1,41 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import {
   FileCheck,
   BookOpen,
-  User,
   CheckCircle,
   XCircle,
   ChevronDown,
   ChevronRight,
   Calendar,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
+import { AdminRagReviewBriefCard } from "@/components/admin/rag/AdminRagBriefCard";
+import { useAdminPendingChapters } from "@/hooks/admin/useAdminCourses";
+import { formatDateTime } from "@/lib/utils/formatters";
 
 export default function PendingChaptersPage() {
-  const [chapters, setChapters] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [expandedCourse, setExpandedCourse] = useState(null);
-  const [selectedChapter, setSelectedChapter] = useState(null);
-  const [showReviewModal, setShowReviewModal] = useState(false);
-  const [reviewAction, setReviewAction] = useState(null);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    fetchPendingChapters();
-  }, []);
-
-  const fetchPendingChapters = async () => {
-    try {
-      
-      
-      
-      
-      
-      const groupedData = {
-        "course-1": {
-          course_id: "course-1",
-          course_title: "Advanced React Patterns",
-          instructor_name: "John Doe",
-          chapters: [
-            {
-              id: "ch-1",
-              title: "Advanced Hooks Patterns",
-              description: "Deep dive into custom hooks and advanced patterns",
-              order_number: 13,
-              submitted_at: "2024-11-18T10:30:00Z",
-              lessons_count: 5,
-            },
-            {
-              id: "ch-2",
-              title: "Performance Optimization",
-              description: "Learn how to optimize React applications",
-              order_number: 14,
-              submitted_at: "2024-11-17T14:20:00Z",
-              lessons_count: 4,
-            },
-          ],
-        },
-        "course-2": {
-          course_id: "course-2",
-          course_title: "Python for Data Science",
-          instructor_name: "Jane Smith",
-          chapters: [
-            {
-              id: "ch-3",
-              title: "Advanced NumPy",
-              description: "Advanced array operations and broadcasting",
-              order_number: 11,
-              submitted_at: "2024-11-16T09:15:00Z",
-              lessons_count: 6,
-            },
-          ],
-        },
-      };
-
-      setChapters(groupedData);
-      setLoading(false);
-    } catch (error) {
-      console.error("Error fetching pending chapters:", error);
-      setLoading(false);
-    }
-  };
-
-  const handleReviewClick = (chapter, courseInfo, action) => {
-    setSelectedChapter({ ...chapter, courseInfo });
-    setReviewAction(action);
-    setShowReviewModal(true);
-    setRejectionReason("");
-  };
-
-  const handleSubmitReview = async () => {
-    if (reviewAction === "reject" && rejectionReason.trim().length < 10) {
-      alert("Rejection reason must be at least 10 characters");
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-
-      
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      
-      const updatedChapters = { ...chapters };
-      const courseId = selectedChapter.courseInfo.course_id;
-      updatedChapters[courseId].chapters = updatedChapters[courseId].chapters.filter(
-        (ch) => ch.id !== selectedChapter.id
-      );
-      
-      
-      if (updatedChapters[courseId].chapters.length === 0) {
-        delete updatedChapters[courseId];
-      }
-      
-      setChapters(updatedChapters);
-      setShowReviewModal(false);
-      setSelectedChapter(null);
-      setRejectionReason("");
-    } catch (error) {
-      console.error("Error submitting review:", error);
-      alert("Failed to submit review. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const toggleCourse = (courseId) => {
-    setExpandedCourse(expandedCourse === courseId ? null : courseId);
-  };
-
-  const totalPendingChapters = Object.values(chapters).reduce(
-    (sum, course) => sum + course.chapters.length,
-    0
-  );
+  const {
+    chapters,
+    loading,
+    expandedCourse,
+    selectedChapter,
+    showReviewModal,
+    setShowReviewModal,
+    reviewAction,
+    rejectionReason,
+    setRejectionReason,
+    submitting,
+    aiBriefs,
+    loadingBriefId,
+    totalPendingChapters,
+    handleRequestChapterBrief,
+    dismissAiBrief,
+    handleReviewClick,
+    handleSubmitReview,
+    toggleCourse,
+  } = useAdminPendingChapters();
 
   if (loading) {
     return (
@@ -247,7 +128,7 @@ export default function PendingChaptersPage() {
                             </div>
                             <div className="flex items-center">
                               <Calendar className="w-4 h-4 mr-1" />
-                              {formatDate(chapter.submitted_at)}
+                              {formatDateTime(chapter.submitted_at)}
                             </div>
                             <span className="px-3 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
                               Order: {chapter.order_number}
@@ -256,7 +137,20 @@ export default function PendingChaptersPage() {
                         </div>
 
                         {}
-                        <div className="flex gap-2 ml-4">
+                        <div className="flex flex-wrap gap-2 ml-4">
+                          <button
+                            type="button"
+                            onClick={() => handleRequestChapterBrief(chapter.id)}
+                            disabled={loadingBriefId === chapter.id}
+                            className="flex items-center px-3.5 py-2 border border-brand/30 bg-brand-tint/60 text-brand rounded-lg hover:bg-brand hover:text-brand-foreground transition-colors disabled:opacity-50 cursor-pointer"
+                          >
+                            {loadingBriefId === chapter.id ? (
+                              <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-4 h-4 mr-1.5" />
+                            )}
+                            {loadingBriefId === chapter.id ? "Analyzing..." : "AI Brief"}
+                          </button>
                           <button
                             onClick={() =>
                               handleReviewClick(chapter, courseData, "approve")
@@ -277,6 +171,12 @@ export default function PendingChaptersPage() {
                           </button>
                         </div>
                       </div>
+                      {aiBriefs[chapter.id] && (
+                        <AdminRagReviewBriefCard
+                          brief={aiBriefs[chapter.id]}
+                          onClose={() => dismissAiBrief(chapter.id)}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

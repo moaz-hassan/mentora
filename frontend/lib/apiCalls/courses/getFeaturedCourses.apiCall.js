@@ -1,9 +1,9 @@
 import { getApiBaseUrl } from "@/lib/utils/apiHelpers";
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 async function getFeaturedCourses() {
   try {
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${getApiBaseUrl()}/api/courses/featured`,
       {
         headers: {

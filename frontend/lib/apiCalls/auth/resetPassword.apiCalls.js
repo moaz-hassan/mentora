@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getApiBaseUrl 
 } from "@/lib/utils/apiHelpers";
@@ -50,8 +50,8 @@ export default async function resetPasswordApiCall(
   }
   
   try {
-    const response = await axios.post(
-      `${API_URL}/api/auth/reset-password`,
+    const response = await apiClient.post(
+      `/api/auth/reset-password`,
       { email, token, newPassword }
     );
     return response.data;

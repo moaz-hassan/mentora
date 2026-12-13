@@ -1,87 +1,40 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
-import { KeyRound, ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import forgotPassword from "@/lib/apiCalls/auth/forgotPassword.apiCall";
+import {
+  KeyRound,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
-
-const STORAGE_KEY = "forgot_password_timer";
+import { useForgotPassword } from "@/hooks/auth/useAuthFlows";
 
 const INPUT_CLS =
   "h-[46px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[14px] text-ink placeholder:text-ink-muted/80 focus:border-2 focus:border-brand focus:outline-none focus:ring-[3px] focus:ring-brand-cyan/20 transition-all";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [resetSent, setResetSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [ableToResend, setAbleToResend] = useState(true);
-  const [ableToResendTimer, setAbleToResendTimer] = useState(60);
-
-  useEffect(() => {
-    const storedData = localStorage.getItem(STORAGE_KEY);
-    if (storedData) {
-      try {
-        const { email: storedEmail, expiresAt } = JSON.parse(storedData);
-        const now = Date.now();
-        if (expiresAt > now) {
-          setEmail(storedEmail);
-          setResetSent(true);
-          setAbleToResend(false);
-          setAbleToResendTimer(Math.ceil((expiresAt - now) / 1000));
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      } catch {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!resetSent || ableToResend) return;
-    const interval = setInterval(() => {
-      setAbleToResendTimer((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setAbleToResend(true);
-          localStorage.removeItem(STORAGE_KEY);
-          return 60;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [resetSent, ableToResend]);
-
-  const handleForgotPassword = async (e) => {
-    if (e) e.preventDefault();
-    try {
-      setLoading(true);
-      const response = await forgotPassword(email);
-      if (response.success) {
-        toast.success(response.message || "Reset link sent if account exists.");
-        const expiresAt = Date.now() + 60000;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ email, expiresAt }));
-        setResetSent(true);
-        setAbleToResend(false);
-        setAbleToResendTimer(60);
-      } else {
-        toast.error(response.error || response.message || "Failed to send reset link");
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to send reset link");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    email,
+    setEmail,
+    resetSent,
+    loading,
+    ableToResend,
+    ableToResendTimer,
+    handleForgotPassword,
+  } = useForgotPassword();
 
   return (
     <AuthShell>
       <form onSubmit={handleForgotPassword} className="flex flex-col gap-4">
         <div className="flex size-10 items-center justify-center rounded-[10px] bg-brand-tint text-brand">
-          {resetSent ? <CheckCircle2 className="size-5" /> : <KeyRound className="size-5" />}
+          {resetSent ? (
+            <CheckCircle2 className="size-5" />
+          ) : (
+            <KeyRound className="size-5" />
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -99,7 +52,10 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="recovery-email" className="text-[12px] font-semibold text-ink">
+          <label
+            htmlFor="recovery-email"
+            className="text-[12px] font-semibold text-ink"
+          >
             Email
           </label>
           <input
@@ -126,7 +82,11 @@ export default function ForgotPasswordPage() {
               ? `Resend available in ${ableToResendTimer}s`
               : "Send Reset Link"}
           </span>
-          {loading ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-5" />}
+          {loading ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : (
+            <ArrowRight className="size-5" />
+          )}
         </button>
 
         <Link
@@ -138,7 +98,8 @@ export default function ForgotPasswordPage() {
         </Link>
 
         <p className="text-[12px] leading-[1.6] text-ink-muted">
-          Follow the link in your email to choose a new password. The reset link expires in 30 minutes.
+          Follow the link in your email to choose a new password. The reset link
+          expires in 30 minutes.
         </p>
       </form>
     </AuthShell>

@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Star, BookOpen } from "lucide-react";
-import searchCourses from "@/lib/apiCalls/courses/getAllCourses.apiCall";
-import { getCategories } from "@/lib/apiCalls/categories/getCategories.apiCall";
+import { useEditorialCatalog } from "@/hooks/home/useHomeCatalog";
 
 function computeDisplayPrice(course) {
   const basePrice = Number(course.price) || 0;
@@ -108,65 +107,16 @@ export default function EditorialCourseCatalog({
   initialCourses = [],
   initialCategories = [],
 }) {
-  const [categories, setCategories] = useState(initialCategories);
-  const [courses, setCourses] = useState(initialCourses);
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [loading, setLoading] = useState(initialCourses.length === 0);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function hydrateIfNeeded() {
-      try {
-        if (initialCategories.length === 0) {
-          const catRes = await getCategories();
-          if (!cancelled && catRes?.data?.length) {
-            setCategories(catRes.data);
-          }
-        }
-        if (initialCourses.length === 0) {
-          setLoading(true);
-          const res = await searchCourses({ limit: 6, sortBy: "popularity" });
-          if (!cancelled && res?.success) {
-            setCourses(res.data.courses || []);
-          }
-        }
-      } catch {
-        // Keep graceful empty state
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    hydrateIfNeeded();
-    return () => {
-      cancelled = true;
-    };
-  }, [initialCategories.length, initialCourses.length]);
-
-  const handleSelectCategory = useCallback(async (categoryId) => {
-    setActiveCategory(categoryId);
-    setLoading(true);
-    try {
-      const res = await searchCourses({
-        categories: categoryId === "all" ? [] : [categoryId],
-        limit: 6,
-        sortBy: "popularity",
-      });
-      if (res?.success) {
-        setCourses(res.data.courses || []);
-      } else {
-        setCourses([]);
-      }
-    } catch {
-      setCourses([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    categories,
+    courses,
+    activeCategory,
+    loading,
+    categoryNameMap,
+    handleSelectCategory,
+  } = useEditorialCatalog({ initialCourses, initialCategories });
 
   const visibleTabs = categories.slice(0, 6);
-  const categoryNameMap = new Map(
-    categories.map((c) => [c.id || c._id, c.name])
-  );
 
   return (
     <section

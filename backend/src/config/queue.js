@@ -33,6 +33,7 @@ export const loggingQueue = new Queue("logging", queueOptions);
 export const notificationQueue = new Queue("notifications", queueOptions);
 export const analyticsQueue = new Queue("analytics", queueOptions);
 export const emailQueue = new Queue("emails", queueOptions);
+export const ragIndexQueue = new Queue("rag-indexing", queueOptions);
 
 
 const setupQueueEvents = (queue, name) => {
@@ -66,6 +67,7 @@ setupQueueEvents(loggingQueue, "Logging");
 setupQueueEvents(notificationQueue, "Notification");
 setupQueueEvents(analyticsQueue, "Analytics");
 setupQueueEvents(emailQueue, "Email");
+setupQueueEvents(ragIndexQueue, "RAGIndex");
 
 
 
@@ -99,6 +101,15 @@ export const addAnalyticsJob = async (analyticsData, options = {}) => {
 export const addEmailJob = async (emailData, options = {}) => {
   return await emailQueue.add(emailData, {
     priority: options.priority || 2,
+    delay: options.delay || 0,
+    ...options
+  });
+};
+
+
+export const addRagIndexJob = async (ragEventData, options = {}) => {
+  return await ragIndexQueue.add(ragEventData, {
+    priority: options.priority || 4,
     delay: options.delay || 0,
     ...options
   });
@@ -166,7 +177,8 @@ export const closeQueues = async () => {
       loggingQueue.close(),
       notificationQueue.close(),
       analyticsQueue.close(),
-      emailQueue.close()
+      emailQueue.close(),
+      ragIndexQueue.close()
     ]);
     console.log("✅ All queues closed gracefully");
   } catch (error) {
@@ -179,10 +191,12 @@ export default {
   notificationQueue,
   analyticsQueue,
   emailQueue,
+  ragIndexQueue,
   addLoggingJob,
   addNotificationJob,
   addAnalyticsJob,
   addEmailJob,
+  addRagIndexJob,
   getQueueStats,
   getAllQueueStats,
   cleanQueue,

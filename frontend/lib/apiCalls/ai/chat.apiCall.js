@@ -1,43 +1,74 @@
-import axios from "axios";
+import apiClient, { extractApiError } from "@/lib/apiClient";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-const apiClient = axios.create({
-  baseURL: API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-apiClient.interceptors.response.use(
-  (response) => response.data,
-  (error) => {
-    const errorMessage = error.response?.data?.message || error.message || "An error occurred";
-    console.error("API Error:", errorMessage);
-    return Promise.reject(new Error(errorMessage));
-  }
-);
-
-
-export default async function chat(message, context = {}) {
+const req = async (promise) => {
   try {
-    const response = await apiClient.post("/api/ai/chat", {
-      message,
-      context,
-    });
-    return response;
-  } catch (error) {
-    throw error;
+    const res = await promise;
+    return res.data;
+  } catch (err) {
+    throw new Error(extractApiError(err, "An error occurred"));
   }
+};
+
+export default async function chat(message, context = {}, conversationId = null) {
+  return await req(
+    apiClient.post("/api/ai/chat", { message, context, conversationId })
+  );
+}
+
+export async function submitChatFeedback(logId, feedback) {
+  return await req(
+    apiClient.post("/api/ai/chat/feedback", { logId, feedback })
+  );
+}
+
+export async function tutorChat({
+  courseId,
+  lessonId = null,
+  message,
+  mode = "qa",
+  conversationId = null,
+}) {
+  return await req(
+    apiClient.post("/api/ai/tutor/chat", {
+      courseId,
+      lessonId,
+      message,
+      mode,
+      conversationId,
+    })
+  );
+}
+
+export async function transcribeLessonVideo(lessonId, language = null) {
+  return await req(
+    apiClient.post(`/api/ai/tutor/transcribe/${lessonId}`, { language })
+  );
+}
+
+export async function copilotGenerateQuiz({
+  courseId,
+  chapterId,
+  questionCount = 5,
+  difficulty = "medium",
+}) {
+  return await req(
+    apiClient.post("/api/ai/copilot/generate-quiz", {
+      courseId,
+      chapterId,
+      questionCount,
+      difficulty,
+    })
+  );
+}
+
+export async function copilotSummarizeLesson({ courseId, lessonId }) {
+  return await req(
+    apiClient.post("/api/ai/copilot/summarize-lesson", { courseId, lessonId })
+  );
+}
+
+export async function copilotImproveCourse({ courseId }) {
+  return await req(
+    apiClient.post("/api/ai/copilot/improve-course", { courseId })
+  );
 }

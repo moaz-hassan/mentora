@@ -1,51 +1,13 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { CheckCircle2, XCircle, Loader2, Mail, ArrowRight } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import verifyEmailCall from "@/lib/apiCalls/auth/verifyEmail.apiCalls";
 import AuthShell from "@/components/auth/AuthShell";
+import { useVerifyEmail } from "@/hooks/auth/useAuthFlows";
 
 function VerifyEmailContent() {
-  const [status, setStatus] = useState("verifying");
-  const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const token = searchParams.get("token");
-    const emailParam = searchParams.get("email");
-
-    if (emailParam) {
-      setEmail(emailParam);
-    }
-
-    if (token && emailParam) {
-      verifyEmail(token, emailParam);
-    } else {
-      setStatus("error");
-      setMessage("Invalid or missing verification link parameters.");
-    }
-  }, [searchParams]);
-
-  const verifyEmail = async (token, emailVal) => {
-    try {
-      const response = await verifyEmailCall(token, emailVal);
-      if (response.success) {
-        setStatus("success");
-        setMessage(
-          response.message || "Your email has been verified successfully."
-        );
-      } else {
-        setStatus("error");
-        setMessage(response.message || "Verification link is invalid or expired.");
-      }
-    } catch (error) {
-      setStatus("error");
-      setMessage(error.message || "An error occurred during verification.");
-    }
-  };
+  const { status, message, email } = useVerifyEmail();
 
   return (
     <AuthShell
@@ -63,9 +25,7 @@ function VerifyEmailContent() {
               : "bg-brand-tint text-brand"
           }`}
         >
-          {status === "verifying" && (
-            <Loader2 className="size-8 animate-spin" />
-          )}
+          {status === "verifying" && <Loader2 className="size-8 animate-spin" />}
           {status === "success" && <CheckCircle2 className="size-8" />}
           {status === "error" && <XCircle className="size-8" />}
         </div>
@@ -113,7 +73,10 @@ function VerifyEmailContent() {
 
         <p className="mt-6 text-xs text-ink-muted">
           Need assistance?{" "}
-          <Link href="/help" className="font-semibold text-brand hover:underline">
+          <Link
+            href="/help"
+            className="font-semibold text-brand hover:underline"
+          >
             Visit Help Center
           </Link>
         </p>

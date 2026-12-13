@@ -34,6 +34,9 @@ import ErrorLog from "./admin/errorLog.model.js";
 import Settings from "./admin/settings.model.js";
 import Campaign from "./admin/campaign.model.js";
 import FeaturedCourse from "./admin/featuredCourse.model.js";
+import RagKnowledgeItem from "./rag/ragKnowledgeItem.model.js";
+import RagQueryLog from "./rag/ragQueryLog.model.js";
+import RagConversation from "./rag/ragConversation.model.js";
 
 const models = {
   User,
@@ -66,6 +69,9 @@ const models = {
   Settings,
   Campaign,
   FeaturedCourse,
+  RagKnowledgeItem,
+  RagQueryLog,
+  RagConversation,
 };
 
 export {
@@ -99,6 +105,9 @@ export {
   Settings,
   Campaign,
   FeaturedCourse,
+  RagKnowledgeItem,
+  RagQueryLog,
+  RagConversation,
 };
 
 export default models;

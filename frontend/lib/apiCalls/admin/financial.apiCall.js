@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getAuthHeaders, getApiBaseUrl } from "@/lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
@@ -7,7 +7,7 @@ const API_URL = getApiBaseUrl();
 export const getOverview = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/financial/overview`, { headers });
+    const response = await apiClient.get(`/api/admin/financial/overview`, { headers });
     return {
       success: true,
       data: response.data,
@@ -25,7 +25,7 @@ export const getOverview = async () => {
 export const getRevenue = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/financial/revenue`, { 
+    const response = await apiClient.get(`/api/admin/financial/revenue`, { 
       headers,
       params 
     });
@@ -46,7 +46,7 @@ export const getRevenue = async (params = {}) => {
 export const getPayouts = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/financial/payouts`, { 
+    const response = await apiClient.get(`/api/admin/financial/payouts`, { 
       headers,
       params 
     });
@@ -67,7 +67,7 @@ export const getPayouts = async (params = {}) => {
 export const getTransactions = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/financial/transactions`, { 
+    const response = await apiClient.get(`/api/admin/financial/transactions`, { 
       headers,
       params 
     });
@@ -88,7 +88,7 @@ export const getTransactions = async (params = {}) => {
 export const processPayout = async (payoutId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/financial/payouts/${payoutId}/process`, {}, { headers });
+    const response = await apiClient.post(`/api/admin/financial/payouts/${payoutId}/process`, {}, { headers });
     return {
       success: true,
       data: response.data,
@@ -103,7 +103,7 @@ export const processPayout = async (payoutId) => {
 export const exportData = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/financial/export`, params, { headers });
+    const response = await apiClient.post(`/api/admin/financial/export`, params, { headers });
     return {
       success: true,
       data: response.data,
@@ -121,7 +121,7 @@ export { exportData as export };
 export const getRefunds = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/financial/refunds`, { 
+    const response = await apiClient.get(`/api/admin/financial/refunds`, { 
       headers,
       params 
     });
@@ -142,7 +142,7 @@ export const getRefunds = async (params = {}) => {
 export const processRefund = async (refundData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/financial/refunds`, refundData, { headers });
+    const response = await apiClient.post(`/api/admin/financial/refunds`, refundData, { headers });
     return {
       success: true,
       data: response.data,

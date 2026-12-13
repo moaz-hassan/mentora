@@ -1,14 +1,11 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import axios from "axios";
-import searchCourses from "@/lib/apiCalls/courses/getAllCourses.apiCall";
-import { getApiBaseUrl } from "@/lib/utils/apiHelpers";
+import { Suspense } from "react";
 import FiltersSidebar from "@/components/courses/FiltersSidebar";
 import CourseCard from "@/components/courses/CourseCard";
 import Pagination from "@/components/courses/Pagination";
-import { useCourseFilters } from "@/hooks/courses/useCourseFilters";
 import MobileFilterDialog from "@/components/courses/MobileFilterDialog";
+import { useCourseCatalog } from "@/hooks/course/useCourseCatalog";
 import Link from "next/link";
 import {
   SlidersHorizontal,
@@ -20,38 +17,29 @@ import {
   X,
 } from "lucide-react";
 
-const API_URL = getApiBaseUrl();
-
 function CoursesSearchContent() {
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [error, setError] = useState(null);
-  const [allCategories, setAllCategories] = useState([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCourses, setTotalCourses] = useState(0);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const coursesPerPage = 12;
-
-  const priceFilters = [
-    { label: "Free", value: "free" },
-    { label: "Paid", value: "paid" },
-  ];
-
-  const levels = ["beginner", "intermediate", "advanced"];
-  const sortOptions = [
-    { value: "popularity", label: "Most Popular" },
-    { value: "rating", label: "Highest Rated" },
-    { value: "newest", label: "Newest First" },
-    { value: "price-low", label: "Price: Low to High" },
-    { value: "price-high", label: "Price: High to Low" },
-    { value: "relevance", label: "Most Relevant" },
-  ];
-
-  const { filters, setters, actions, activeFiltersCount } = useCourseFilters(
-    [],
-    coursesPerPage
-  );
+  const {
+    courses,
+    loading,
+    isInitialLoad,
+    error,
+    allCategories,
+    totalPages,
+    totalCourses,
+    coursesPerPage,
+    showMobileFilters,
+    setShowMobileFilters,
+    filters,
+    setters,
+    actions,
+    activeFiltersCount,
+    priceFilters,
+    levels,
+    sortOptions,
+    handleSearch,
+    fetchCourses,
+    getCategoryName,
+  } = useCourseCatalog(12);
 
   const {
     searchQuery,
@@ -67,7 +55,6 @@ function CoursesSearchContent() {
     setSearchQuery,
     setSelectedRating,
     setSortBy,
-    setCurrentPage,
     setMinPrice,
     setMaxPrice,
     setLanguage,
@@ -80,84 +67,6 @@ function CoursesSearchContent() {
     clearAllFilters,
     handlePageChange,
   } = actions;
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
-    try {
-      const res = await axios.get(`${API_URL}/api/categories`);
-      if (res.data.success) {
-        setAllCategories(res.data.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to fetch categories:", err);
-    }
-  };
-
-  const handleSearch = (e) => {
-    if (e) e.preventDefault();
-    setCurrentPage(1);
-    fetchCourses();
-  };
-
-  useEffect(() => {
-    fetchCourses();
-  }, [
-    selectedCategories,
-    selectedPriceFilters,
-    selectedLevels,
-    selectedRating,
-    sortBy,
-    currentPage,
-    searchQuery,
-    filters.minPrice,
-    filters.maxPrice,
-    filters.language,
-  ]);
-
-  const fetchCourses = async (customQuery = null) => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const result = await searchCourses({
-        search: customQuery ?? searchQuery,
-        categories: selectedCategories,
-        levels: selectedLevels,
-        priceFilters: selectedPriceFilters,
-        minPrice: filters.minPrice,
-        maxPrice: filters.maxPrice,
-        language: filters.language,
-        rating: selectedRating,
-        sortBy: sortBy,
-        page: currentPage,
-        limit: coursesPerPage,
-      });
-
-      if (result.success) {
-        setCourses(result.data.courses);
-        setTotalPages(result.data.pagination.total_pages);
-        setTotalCourses(result.data.pagination.total);
-      } else {
-        setError(result.error || "Failed to load courses");
-        setCourses([]);
-      }
-    } catch (err) {
-      console.error("Error fetching courses:", err);
-      setError(err.message || "Failed to load courses");
-      setCourses([]);
-    } finally {
-      setLoading(false);
-      setIsInitialLoad(false);
-    }
-  };
-
-  const getCategoryName = (catId) => {
-    const cat = allCategories.find((c) => c.id === catId);
-    return cat?.name || catId;
-  };
 
   if (isInitialLoad && loading) {
     return <CoursesSkeleton />;

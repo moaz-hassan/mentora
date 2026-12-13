@@ -1,10 +1,10 @@
-import getFeaturedCourses from "@/lib/apiCalls/courses/getFeaturedCourses.apiCall";
+import { loadFeaturedCourses } from "@/lib/server/homeData";
 import { ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
 import CourseCardClient from "./CourseCardClient";
 
 export default async function FeaturedCourses() {
-  const { data } = await getFeaturedCourses();
+  const { data } = await loadFeaturedCourses();
 
   return (
     <section className="bg-white dark:bg-gray-950 py-16">

@@ -1,4 +1,4 @@
-import axios from 'axios';
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -9,7 +9,7 @@ const API_URL = `${getApiBaseUrl()}/api`;
 export const updateCourseIntroVideo = async (courseId, videoData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(
+    const response = await apiClient.put(
       `${API_URL}/courses/${courseId}/intro-video`,
       videoData,
       { headers }

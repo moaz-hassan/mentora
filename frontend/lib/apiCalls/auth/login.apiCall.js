@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getApiBaseUrl 
 } from "@/lib/utils/apiHelpers";
@@ -40,8 +40,8 @@ export default async function loginApiCall(email, password) {
   }
   
   try {
-    const response = await axios.post(
-      `${API_URL}/api/auth/login`,
+    const response = await apiClient.post(
+      `/api/auth/login`,
       { email, password }
     );
     return response.data;

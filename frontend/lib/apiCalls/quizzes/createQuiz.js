@@ -1,11 +1,11 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api`;
 
 
 export const createQuiz = async (quizData, token) => {
   try {
-    const response = await axios.post(`${API_URL}/quizzes`, quizData, {
+    const response = await apiClient.post(`${API_URL}/quizzes`, quizData, {
       headers: {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` }),

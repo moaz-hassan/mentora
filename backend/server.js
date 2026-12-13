@@ -1,12 +1,10 @@
-import dotenv from "dotenv";
+import "dotenv/config";
 import { connectDB, mongoose } from "./src/config/db.js";
 import { validateEnv } from "./src/config/env.js";
 import { connectRedis, disconnectRedis } from "./src/config/redis.js";
 import { closeQueues } from "./src/config/queue.js";
 import { server, io } from "./src/app.js";
 import { initCronJobs } from "./src/cron/init.cron.js";
-
-dotenv.config();
 
 const PORT = process.env.PORT || 3000;
 
@@ -25,6 +23,19 @@ async function bootstrap() {
         error.message
       );
     });
+
+    // 2b. Start embedded Bull workers by default so emails, notifications, logs,
+    // and RAG auto-indexing run out-of-the-box without requiring a second process.
+    // Set EMBEDDED_WORKERS=false in multi-container deployments running `npm run start:workers`.
+    if (process.env.EMBEDDED_WORKERS !== "false") {
+      await Promise.all([
+        import("./src/workers/emailWorker.js"),
+        import("./src/workers/loggingWorker.js"),
+        import("./src/workers/notificationWorker.js"),
+        import("./src/workers/ragWorker.js"),
+      ]);
+      console.log("✅ Embedded Bull workers initialized (email, logging, notification, rag)");
+    }
 
     // 3. Start HTTP server with Socket.io attached
     server.listen(PORT, () => {

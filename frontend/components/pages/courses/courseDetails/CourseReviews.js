@@ -1,47 +1,22 @@
-"use client"
-import { useState, useEffect, useRef } from "react";
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Star } from "lucide-react";
 import ReviewCard from "@/components/common/ReviewCard";
 import RatingModal from "@/components/modals/RatingModal";
-import { getCourseReviews } from "@/lib/apiCalls/reviews/getCourseReviews";
+import { useCourseReviews } from "@/hooks/course/useCourseDetailSections";
 
 export default function CourseReviews({ course, isEnrolled }) {
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [showAllReviews, setShowAllReviews] = useState(false);
-  const [showRatingModal, setShowRatingModal] = useState(false);
-
-  const fetchedCourseId = useRef(null);
-
-  useEffect(() => {
-    if (course.id && course.id !== fetchedCourseId.current) {
-      fetchedCourseId.current = course.id;
-      fetchReviews();
-    }
-  }, [course.id]);
-
-  const fetchReviews = async () => {
-    try {
-      setReviewsLoading(true);
-      const response = await getCourseReviews(course.id);
-      if (response.success) {
-        const sortedReviews = (response.data || []).sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at)
-        );
-        setReviews(sortedReviews);
-      }
-    } catch (error) {
-      console.error("Error fetching reviews:", error);
-      setReviews([]);
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
-
-  const handleRatingSuccess = () => {
-    fetchReviews();
-  };
+  const {
+    reviews,
+    reviewsLoading,
+    showAllReviews,
+    toggleShowAllReviews,
+    showRatingModal,
+    openRatingModal,
+    closeRatingModal,
+    handleRatingSuccess,
+  } = useCourseReviews(course.id);
 
   return (
     <div
@@ -54,7 +29,7 @@ export default function CourseReviews({ course, isEnrolled }) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setShowRatingModal(true)}
+            onClick={openRatingModal}
           >
             Write a Review
           </Button>
@@ -133,7 +108,7 @@ export default function CourseReviews({ course, isEnrolled }) {
         <Button
           variant="ghost"
           className="w-full mt-4 text-primary hover:text-primary/80"
-          onClick={() => setShowAllReviews(!showAllReviews)}
+          onClick={toggleShowAllReviews}
         >
           {showAllReviews ? "Show Less" : "See More Reviews"}
         </Button>
@@ -141,7 +116,7 @@ export default function CourseReviews({ course, isEnrolled }) {
 
       <RatingModal
         isOpen={showRatingModal}
-        onClose={() => setShowRatingModal(false)}
+        onClose={closeRatingModal}
         courseId={course.id}
         courseName={course.title}
         onSubmitSuccess={handleRatingSuccess}

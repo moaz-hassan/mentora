@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -10,8 +10,8 @@ const API_URL = getApiBaseUrl();
 export const submitCourseForReview = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/courses/${courseId}/submit-review`,
+    const response = await apiClient.post(
+      `/api/courses/${courseId}/submit-review`,
       {},
       { headers }
     );
@@ -24,7 +24,7 @@ export const submitCourseForReview = async (courseId) => {
 export const getInstructorCourse = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/instructor/courses/${courseId}`, { headers });
+    const response = await apiClient.get(`/api/instructor/courses/${courseId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -35,8 +35,8 @@ export const getInstructorCourse = async (courseId) => {
 export const updateCourse = async (courseId, courseData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(
-      `${API_URL}/api/courses/${courseId}`,
+    const response = await apiClient.put(
+      `/api/courses/${courseId}`,
       courseData,
       { headers }
     );
@@ -50,7 +50,7 @@ export const updateCourse = async (courseId, courseData) => {
 export const deleteInstructorCourse = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/api/courses/${courseId}`, { headers });
+    const response = await apiClient.delete(`/api/courses/${courseId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getAuthToken } from "@/lib/utils/apiHelpers";
 
 const API_URL = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"}/api`;
@@ -9,7 +9,7 @@ const API_URL = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"}/a
 export const deleteCourse = async (courseId) => {
   try {
     const token = getAuthToken();
-    const response = await axios.delete(
+    const response = await apiClient.delete(
       `${API_URL}/instructor/courses/${courseId}`,
       {
         headers: {

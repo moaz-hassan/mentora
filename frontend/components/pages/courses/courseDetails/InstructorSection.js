@@ -1,33 +1,12 @@
-"use client"
-import { useState, useEffect, useRef } from "react";
+"use client";
 import { Star, Users, PlayCircle } from "lucide-react";
 import { getInstructorName, getInstructorInitials } from "@/lib/utils/courseUtils";
-import getInstructorStats from "@/lib/apiCalls/instructor/getInstructorStats";
+import { useInstructorSectionStats } from "@/hooks/course/useCourseDetailSections";
 
 export default function InstructorSection({ course }) {
-  const [instructorStats, setInstructorStats] = useState(null);
+  const instructorStats = useInstructorSectionStats(course.Instructor?.id);
   const instructorName = getInstructorName(course.Instructor);
   const instructorInitials = getInstructorInitials(course.Instructor);
-
-  const fetchedInstructorId = useRef(null);
-
-  useEffect(() => {
-    if (course.Instructor?.id && course.Instructor.id !== fetchedInstructorId.current) {
-      fetchedInstructorId.current = course.Instructor.id;
-      fetchInstructorStats(course.Instructor.id);
-    }
-  }, [course.Instructor?.id]);
-
-  const fetchInstructorStats = async (instructorId) => {
-    try {
-      const response = await getInstructorStats(instructorId);
-      if (response.success) {
-        setInstructorStats(response.data);
-      }
-    } catch (error) {
-      console.error("Error fetching instructor stats:", error);
-    }
-  };
 
   return (
     <div className="bg-white dark:bg-neutral-900 rounded-xl border border-gray-200 dark:border-neutral-800 shadow-sm p-6 lg:p-8">

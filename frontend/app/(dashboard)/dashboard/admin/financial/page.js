@@ -1,10 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import {
   DollarSign,
-  CreditCard,
   Wallet,
   TrendingUp,
   RefreshCw,
@@ -12,7 +10,6 @@ import {
   Clock,
   XCircle,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,11 +35,9 @@ import {
   AnalyticsCard,
   ChartWrapper,
   DataTable,
-  FilterBar,
   ExportButton,
 } from "@/components/admin/shared";
-import * as financialAPI from "@/lib/apiCalls/admin/financial.apiCall";
-
+import { useAdminFinancial } from "@/hooks/admin/useAdminCatalogAndFinance";
 
 const revenueChartConfig = {
   revenue: { label: "Revenue", color: "hsl(var(--chart-1))" },
@@ -50,82 +45,22 @@ const revenueChartConfig = {
 };
 
 export default function FinancialDashboardPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [overview, setOverview] = useState(null);
-  const [revenueData, setRevenueData] = useState([]);
-  const [payouts, setPayouts] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  
-  
-  const [processDialogOpen, setProcessDialogOpen] = useState(false);
-  const [selectedPayout, setSelectedPayout] = useState(null);
-  const [processing, setProcessing] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const [overviewRes, revenueRes, payoutsRes, transactionsRes] = await Promise.all([
-        financialAPI.getOverview(),
-        financialAPI.getRevenue(),
-        financialAPI.getPayouts(),
-        financialAPI.getTransactions({ limit: 50 }),
-      ]);
-
-      if (overviewRes.success) setOverview(overviewRes.data);
-      if (revenueRes.success) setRevenueData(revenueRes.data?.trend || []);
-      if (payoutsRes.success) setPayouts(payoutsRes.data?.payouts || []);
-      if (transactionsRes.success) setTransactions(transactionsRes.data?.transactions || []);
-    } catch (error) {
-      console.error("Error fetching financial data:", error);
-      toast.error("Failed to load financial data");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchData();
-    toast.success("Data refreshed");
-  };
-
-  const handleProcessPayout = async () => {
-    if (!selectedPayout) return;
-
-    setProcessing(true);
-    try {
-      const res = await financialAPI.processPayout(selectedPayout.id);
-      if (res.success) {
-        toast.success("Payout processed successfully");
-        setProcessDialogOpen(false);
-        setSelectedPayout(null);
-        fetchData();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to process payout");
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  const handleExport = async (format) => {
-    try {
-      await financialAPI.export({ format });
-      toast.success(`Export started - ${format.toUpperCase()}`);
-    } catch (error) {
-      toast.error("Export failed");
-    }
-  };
-
-  const openProcessDialog = (payout) => {
-    setSelectedPayout(payout);
-    setProcessDialogOpen(true);
-  };
+  const {
+    loading,
+    refreshing,
+    overview,
+    revenueData,
+    payouts,
+    transactions,
+    processDialogOpen,
+    setProcessDialogOpen,
+    selectedPayout,
+    processing,
+    handleRefresh,
+    handleProcessPayout,
+    handleExport,
+    openProcessDialog,
+  } = useAdminFinancial();
 
   
   const payoutColumns = [

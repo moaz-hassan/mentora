@@ -1,12 +1,12 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getAuthHeaders, getApiBaseUrl } from "../../../lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
 const createReport = async (reportData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/reports`,
+    const response = await apiClient.post(
+      `/api/reports`,
       reportData,
       { headers }
     );

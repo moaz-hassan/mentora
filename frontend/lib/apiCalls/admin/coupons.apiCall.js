@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getAuthHeaders, getApiBaseUrl } from "@/lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
@@ -7,7 +7,7 @@ const API_URL = getApiBaseUrl();
 export const getAllCoupons = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/coupons`, { headers });
+    const response = await apiClient.get(`/api/admin/coupons`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error fetching coupons:", error);
@@ -22,7 +22,7 @@ export const getAllCoupons = async () => {
 export const getCouponAnalytics = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/coupons/analytics`, { headers });
+    const response = await apiClient.get(`/api/admin/coupons/analytics`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error fetching coupon analytics:", error);
@@ -37,7 +37,7 @@ export const getCouponAnalytics = async () => {
 export const createCoupon = async (couponData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/coupons`, couponData, { headers });
+    const response = await apiClient.post(`/api/admin/coupons`, couponData, { headers });
     return response.data;
   } catch (error) {
     console.error("Error creating coupon:", error);
@@ -49,7 +49,7 @@ export const createCoupon = async (couponData) => {
 export const updateCoupon = async (couponId, couponData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(`${API_URL}/api/admin/coupons/${couponId}`, couponData, { headers });
+    const response = await apiClient.put(`/api/admin/coupons/${couponId}`, couponData, { headers });
     return response.data;
   } catch (error) {
     console.error("Error updating coupon:", error);
@@ -61,7 +61,7 @@ export const updateCoupon = async (couponId, couponData) => {
 export const updateCouponStatus = async (couponId, status) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.patch(`${API_URL}/api/admin/coupons/${couponId}/status`, { status }, { headers });
+    const response = await apiClient.patch(`/api/admin/coupons/${couponId}/status`, { status }, { headers });
     return response.data;
   } catch (error) {
     console.error("Error updating coupon status:", error);
@@ -76,7 +76,7 @@ export const updateCouponStatus = async (couponId, status) => {
 export const deleteCoupon = async (couponId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/api/admin/coupons/${couponId}`, { headers });
+    const response = await apiClient.delete(`/api/admin/coupons/${couponId}`, { headers });
     return response.data;
   } catch (error) {
     console.error("Error deleting coupon:", error);

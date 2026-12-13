@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getApiBaseUrl } from "@/lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
@@ -72,8 +72,8 @@ export default async function searchCourses(params = {}) {
     queryParams.append("limit", limit.toString());
 
     
-    const response = await axios.get(
-      `${API_URL}/api/courses/search?${queryParams.toString()}`
+    const response = await apiClient.get(
+      `/api/courses/search?${queryParams.toString()}`
     );
 
     

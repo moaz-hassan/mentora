@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import CourseFilters, { filterEnrollments, getFilterCounts } from "../learning/CourseFilters";
+import CourseFilters from "../learning/CourseFilters";
 import CourseGrid from "../learning/CourseGrid";
-import getUserEnrollments from "@/lib/apiCalls/enrollments/enrollments.apiCall";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useMyLearningTab } from "@/hooks/profile/useProfilePage";
 
-const emptyMessages = {
+const EMPTY_MESSAGES = {
   all: "You haven't enrolled in any courses yet",
   "in-progress": "No courses in progress",
   completed: "No completed courses yet",
@@ -16,41 +15,15 @@ const emptyMessages = {
 };
 
 export default function MyLearningTab() {
-  const [enrollments, setEnrollments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const fetchEnrollments = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await getUserEnrollments();
-      if (response.success) {
-        setEnrollments(response.data || []);
-      }
-    } catch (error) {
-      console.error("Error fetching enrollments:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchEnrollments();
-  }, [fetchEnrollments]);
-
-  const filteredEnrollments = filterEnrollments(enrollments, activeFilter).filter(
-    (enrollment) => {
-      if (!searchQuery.trim()) return true;
-      const query = searchQuery.toLowerCase();
-      return (
-        enrollment.Course?.title?.toLowerCase().includes(query) ||
-        enrollment.Course?.Instructor?.first_name?.toLowerCase().includes(query) ||
-        enrollment.Course?.Instructor?.last_name?.toLowerCase().includes(query)
-      );
-    }
-  );
-  const counts = getFilterCounts(enrollments);
+  const {
+    loading,
+    activeFilter,
+    setActiveFilter,
+    searchQuery,
+    setSearchQuery,
+    filteredEnrollments,
+    counts,
+  } = useMyLearningTab();
 
   if (loading) {
     return (
@@ -81,15 +54,13 @@ export default function MyLearningTab() {
 
   return (
     <div className="space-y-6">
-      {}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
         <CourseFilters
           activeFilter={activeFilter}
           onFilterChange={setActiveFilter}
           counts={counts}
         />
-        
-        {}
+
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -101,10 +72,13 @@ export default function MyLearningTab() {
         </div>
       </div>
 
-      {}
       <CourseGrid
         enrollments={filteredEnrollments}
-        emptyMessage={searchQuery ? "No courses match your search" : emptyMessages[activeFilter]}
+        emptyMessage={
+          searchQuery
+            ? "No courses match your search"
+            : EMPTY_MESSAGES[activeFilter]
+        }
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -10,7 +10,7 @@ export const instructorsAPI = {
   getAll: async () => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.get(`${API_URL}/api/admin/instructors`, { headers });
+      const response = await apiClient.get(`/api/admin/instructors`, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -19,7 +19,7 @@ export const instructorsAPI = {
   getById: async (id) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.get(`${API_URL}/api/admin/instructors/${id}`, { headers });
+      const response = await apiClient.get(`/api/admin/instructors/${id}`, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -28,7 +28,7 @@ export const instructorsAPI = {
   getAnalytics: async (id) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.get(`${API_URL}/api/admin/instructors/${id}/analytics`, { headers });
+      const response = await apiClient.get(`/api/admin/instructors/${id}/analytics`, { headers });
       return response.data;
     } catch (error) {
       return error.response?.data || { success: false, message: error.message };
@@ -37,8 +37,8 @@ export const instructorsAPI = {
   updateStatus: async (id, status) => {
     try {
       const headers = getAuthHeaders();
-      const response = await axios.patch(
-        `${API_URL}/api/admin/instructors/${id}/status`,
+      const response = await apiClient.patch(
+        `/api/admin/instructors/${id}/status`,
         { status },
         { headers }
       );

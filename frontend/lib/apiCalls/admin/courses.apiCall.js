@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -17,10 +17,10 @@ export const getAdminCourses = async (filters = {}) => {
     if (filters.limit) params.append('limit', filters.limit);
     
     const url = filters.status 
-      ? `${API_URL}/api/admin/courses?${params}`
-      : `${API_URL}/api/courses?${params}`;
+      ? `/api/admin/courses?${params}`
+      : `/api/courses?${params}`;
     
-    const response = await axios.get(url, { headers });
+    const response = await apiClient.get(url, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -31,7 +31,7 @@ export const getAdminCourses = async (filters = {}) => {
 export const getPendingCourses = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/courses/pending`, { headers });
+    const response = await apiClient.get(`/api/admin/courses/pending`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -42,8 +42,8 @@ export const getPendingCourses = async () => {
 export const approveCourse = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/admin/courses/${courseId}/approve`,
+    const response = await apiClient.post(
+      `/api/admin/courses/${courseId}/approve`,
       {},
       { headers }
     );
@@ -57,8 +57,8 @@ export const approveCourse = async (courseId) => {
 export const rejectCourse = async (courseId, rejectionReason) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/admin/courses/${courseId}/reject`,
+    const response = await apiClient.post(
+      `/api/admin/courses/${courseId}/reject`,
       { rejection_reason: rejectionReason },
       { headers }
     );
@@ -72,7 +72,7 @@ export const rejectCourse = async (courseId, rejectionReason) => {
 export const deleteCourse = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/api/courses/${courseId}`, { headers });
+    const response = await apiClient.delete(`/api/courses/${courseId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -83,8 +83,8 @@ export const deleteCourse = async (courseId) => {
 export const analyzeCourseWithAI = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/admin/courses/${courseId}/analyze`,
+    const response = await apiClient.post(
+      `/api/admin/courses/${courseId}/analyze`,
       {},
       { headers }
     );
@@ -98,7 +98,7 @@ export const analyzeCourseWithAI = async (courseId) => {
 export const getCourseDetails = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/courses/${courseId}`, { headers });
+    const response = await apiClient.get(`/api/admin/courses/${courseId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -108,8 +108,8 @@ export const getCourseDetails = async (courseId) => {
 export const toggleFeatured = async (courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.patch(
-      `${API_URL}/api/admin/courses/${courseId}/featured`,
+    const response = await apiClient.patch(
+      `/api/admin/courses/${courseId}/featured`,
       {},
       { headers }
     );

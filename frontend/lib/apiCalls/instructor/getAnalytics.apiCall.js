@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -19,7 +19,7 @@ export const getInstructorAnalytics = async (courseId = null, days = 30) => {
     params.days = days;
 
     
-    const response = await axios.get(`${API_URL}/api/instructor/analytics`, {
+    const response = await apiClient.get(`/api/instructor/analytics`, {
       headers,
       params,
     });
@@ -42,7 +42,7 @@ export const exportInstructorAnalytics = async (courseId = null, days = 30) => {
     params.days = days;
 
     
-    const response = await axios.get(`${API_URL}/api/instructor/analytics/export`, {
+    const response = await apiClient.get(`/api/instructor/analytics/export`, {
       headers,
       params,
     });

@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { getAuthHeaders, getApiBaseUrl } from "@/lib/utils/apiHelpers";
 
 const API_URL = getApiBaseUrl();
@@ -7,7 +7,7 @@ const API_URL = getApiBaseUrl();
 export const getAnalytics = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/logs/analytics`, { headers });
+    const response = await apiClient.get(`/api/admin/logs/analytics`, { headers });
     return {
       success: true,
       data: response.data,
@@ -25,7 +25,7 @@ export const getAnalytics = async () => {
 export const getAudit = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/logs/audit`, { 
+    const response = await apiClient.get(`/api/admin/logs/audit`, { 
       headers,
       params 
     });
@@ -46,7 +46,7 @@ export const getAudit = async (params = {}) => {
 export const getPayments = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/logs/payments`, { 
+    const response = await apiClient.get(`/api/admin/logs/payments`, { 
       headers,
       params 
     });
@@ -67,7 +67,7 @@ export const getPayments = async (params = {}) => {
 export const getEnrollments = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/logs/enrollments`, { 
+    const response = await apiClient.get(`/api/admin/logs/enrollments`, { 
       headers,
       params 
     });
@@ -88,7 +88,7 @@ export const getEnrollments = async (params = {}) => {
 export const getErrors = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/logs/errors`, { 
+    const response = await apiClient.get(`/api/admin/logs/errors`, { 
       headers,
       params 
     });
@@ -109,7 +109,7 @@ export const getErrors = async (params = {}) => {
 export const search = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/logs/search`, { 
+    const response = await apiClient.get(`/api/admin/logs/search`, { 
       headers,
       params 
     });
@@ -130,7 +130,7 @@ export const search = async (params = {}) => {
 export const exportData = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/logs/export`, params, { headers });
+    const response = await apiClient.post(`/api/admin/logs/export`, params, { headers });
     return {
       success: true,
       data: response.data,
@@ -148,7 +148,7 @@ export { exportData as export };
 export const clearOldLogs = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/logs/clear`, params, { headers });
+    const response = await apiClient.post(`/api/admin/logs/clear`, params, { headers });
     return {
       success: true,
       data: response.data,

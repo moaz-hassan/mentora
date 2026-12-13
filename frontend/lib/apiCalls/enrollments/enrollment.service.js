@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -9,7 +9,7 @@ const API_URL = `${getApiBaseUrl()}/api`;
 export const verifyEnrollmentAccess = async (enrollmentId, courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${API_URL}/enrollments/${enrollmentId}/course/${courseId}/access`,
       { headers }
     );
@@ -22,7 +22,7 @@ export const verifyEnrollmentAccess = async (enrollmentId, courseId) => {
 export const getEnrollmentById = async (enrollmentId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/enrollments/${enrollmentId}`, { headers });
+    const response = await apiClient.get(`${API_URL}/enrollments/${enrollmentId}`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -32,7 +32,7 @@ export const getEnrollmentById = async (enrollmentId) => {
 export const getCoursePlayerData = async (enrollmentId, courseId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${API_URL}/enrollments/${enrollmentId}/course/${courseId}/player`,
       { headers }
     );
@@ -45,7 +45,7 @@ export const getCoursePlayerData = async (enrollmentId, courseId) => {
 export const getProgress = async (enrollmentId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${API_URL}/enrollments/${enrollmentId}/progress`,
       { headers }
     );
@@ -58,7 +58,7 @@ export const getProgress = async (enrollmentId) => {
 export const updateProgress = async (enrollmentId, progressData) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.put(
+    const response = await apiClient.put(
       `${API_URL}/enrollments/${enrollmentId}/progress`,
       progressData,
       { headers }
@@ -72,7 +72,7 @@ export const updateProgress = async (enrollmentId, progressData) => {
 export const getMyEnrollments = async () => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/enrollments`, { headers });
+    const response = await apiClient.get(`${API_URL}/enrollments`, { headers });
     return response.data;
   } catch (error) {
     return error.response?.data || { success: false, message: error.message };
@@ -83,7 +83,7 @@ export const getMyEnrollments = async () => {
 export const getLessonDetail = async (enrollmentId, lessonId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${API_URL}/enrollments/${enrollmentId}/lessons/${lessonId}`,
       { headers }
     );
@@ -97,7 +97,7 @@ export const getLessonDetail = async (enrollmentId, lessonId) => {
 export const getQuizDetail = async (enrollmentId, quizId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${API_URL}/enrollments/${enrollmentId}/quizzes/${quizId}`,
       { headers }
     );
@@ -111,7 +111,7 @@ export const getQuizDetail = async (enrollmentId, quizId) => {
 export const markLessonComplete = async (enrollmentId, lessonId) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
+    const response = await apiClient.post(
       `${API_URL}/enrollments/${enrollmentId}/lessons/${lessonId}/complete`,
       {},
       { headers }
@@ -126,7 +126,7 @@ export const markLessonComplete = async (enrollmentId, lessonId) => {
 export const submitQuiz = async (enrollmentId, quizId, answers) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
+    const response = await apiClient.post(
       `${API_URL}/enrollments/${enrollmentId}/quizzes/${quizId}/submit`,
       { answers },
       { headers }

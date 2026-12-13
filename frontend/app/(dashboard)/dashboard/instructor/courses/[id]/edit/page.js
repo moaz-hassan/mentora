@@ -12,6 +12,7 @@ import {
   EditCourseStructure,
   VideoUploadProgress,
 } from "@/components/instructor/edit-course";
+import InstructorAICopilot from "@/components/instructor/edit-course/InstructorAICopilot";
 import { useEditCourse, useVideoUpload, useCourseUpdates } from "@/hooks/course";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -110,9 +111,10 @@ export default function EditCoursePage({ params }) {
       <UnsavedChangesWarning hasUnsavedChanges={hasUnsavedChanges} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 max-w-2xl">
+        <TabsList className="grid w-full grid-cols-4 max-w-3xl">
           <TabsTrigger value="details">Course Details</TabsTrigger>
           <TabsTrigger value="structure">Course Structure</TabsTrigger>
+          <TabsTrigger value="copilot">AI Copilot</TabsTrigger>
           <TabsTrigger value="preview">Preview</TabsTrigger>
         </TabsList>
 
@@ -135,6 +137,14 @@ export default function EditCoursePage({ params }) {
             isSaving={isSaving}
             hasUnsavedChanges={hasUnsavedChanges}
             onSave={handleSaveAllChanges}
+          />
+        </TabsContent>
+
+        <TabsContent value="copilot">
+          <InstructorAICopilot
+            courseId={courseId}
+            courseData={courseData}
+            onRefetch={refetch}
           />
         </TabsContent>
 

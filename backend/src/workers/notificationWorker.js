@@ -31,20 +31,30 @@ notificationQueue.process(async (job) => {
 
 const scheduleNotificationCheck = async () => {
   try {
-    const scheduledNotifications = await notificationService.getScheduledNotificationsToSend();
+    const result = await notificationService.getScheduledNotificationsToSend();
+    const allScheduled = Array.isArray(result)
+      ? result
+      : Array.isArray(result?.notifications)
+      ? result.notifications
+      : [];
 
-    for (const notification of scheduledNotifications) {
+    const now = new Date();
+    const dueNotifications = allScheduled.filter(
+      (n) => !n.scheduledFor || new Date(n.scheduledFor) <= now
+    );
+
+    for (const notification of dueNotifications) {
       await notificationQueue.add({
         type: "send_scheduled",
         data: { notificationLogId: notification.id }
       }, {
-        priority: 1, 
+        priority: 1,
         attempts: 3
       });
     }
 
-    if (scheduledNotifications.length > 0) {
-      console.log(`📬 Queued ${scheduledNotifications.length} scheduled notifications`);
+    if (dueNotifications.length > 0) {
+      console.log(`📬 Queued ${dueNotifications.length} scheduled notifications`);
     }
   } catch (error) {
     console.error("❌ Error checking scheduled notifications:", error);

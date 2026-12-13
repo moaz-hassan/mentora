@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -10,7 +10,7 @@ const API_URL = getApiBaseUrl();
 export const getPlatformOverview = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/analytics/overview`, { 
+    const response = await apiClient.get(`/api/admin/analytics/overview`, { 
       headers,
       params 
     });
@@ -24,7 +24,7 @@ export const getPlatformOverview = async (params = {}) => {
 export const getAdminRevenueAnalytics = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/analytics/revenue`, { 
+    const response = await apiClient.get(`/api/admin/analytics/revenue`, { 
       headers,
       params 
     });
@@ -38,7 +38,7 @@ export const getAdminRevenueAnalytics = async (params = {}) => {
 export const getUserGrowthAnalytics = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/analytics/users`, { 
+    const response = await apiClient.get(`/api/admin/analytics/users`, { 
       headers,
       params 
     });
@@ -52,7 +52,7 @@ export const getUserGrowthAnalytics = async (params = {}) => {
 export const getEnrollmentAnalytics = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/analytics/enrollments`, { 
+    const response = await apiClient.get(`/api/admin/analytics/enrollments`, { 
       headers,
       params 
     });
@@ -66,7 +66,7 @@ export const getEnrollmentAnalytics = async (params = {}) => {
 export const getCoursePerformanceAnalytics = async (params = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.get(`${API_URL}/api/admin/analytics/courses`, { 
+    const response = await apiClient.get(`/api/admin/analytics/courses`, { 
       headers,
       params 
     });
@@ -80,7 +80,7 @@ export const getCoursePerformanceAnalytics = async (params = {}) => {
 export const exportAnalyticsData = async (data = {}) => {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(`${API_URL}/api/admin/analytics/export`, data, { 
+    const response = await apiClient.post(`/api/admin/analytics/export`, data, { 
       headers 
     });
     return response.data;

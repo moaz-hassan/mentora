@@ -1,25 +1,21 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import {
   Ticket,
   Plus,
   Pencil,
-  Trash2,
   RefreshCw,
   Percent,
   DollarSign,
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
   Card,
   CardContent,
@@ -48,13 +44,7 @@ import {
   DataTable,
   FilterBar,
 } from "@/components/admin/shared";
-import {
-  getAllCoupons,
-  getCouponAnalytics,
-  createCoupon,
-  updateCoupon,
-  updateCouponStatus,
-} from "@/lib/apiCalls/admin/coupons.apiCall";
+import { useAdminCoupons } from "@/hooks/admin/useAdminCatalogAndFinance";
 
 
 const CouponForm = ({ formData, setFormData, formErrors }) => (
@@ -147,194 +137,27 @@ const CouponForm = ({ formData, setFormData, formErrors }) => (
 );
 
 export default function CouponManagementPage() {
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [coupons, setCoupons] = useState([]);
-  const [analytics, setAnalytics] = useState(null);
-  const [statusFilter, setStatusFilter] = useState("all");
-
-  
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [selectedCoupon, setSelectedCoupon] = useState(null);
-
-  
-  const [formData, setFormData] = useState({
-    code: "",
-    discountType: "percentage",
-    discountValue: "",
-    startDate: "",
-    endDate: "",
-    usageLimit: "",
-  });
-  const [formErrors, setFormErrors] = useState({});
-  const [saving, setSaving] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const [couponsRes, analyticsRes] = await Promise.all([
-        getAllCoupons(),
-        getCouponAnalytics(),
-      ]);
-
-      if (couponsRes.success) setCoupons(couponsRes.data?.coupons || []);
-      if (analyticsRes.success) setAnalytics(analyticsRes.data);
-    } catch (error) {
-      console.error("Error fetching coupons:", error);
-      toast.error("Failed to load coupons");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchData();
-    toast.success("Coupons refreshed");
-  };
-
-  const validateForm = () => {
-    const errors = {};
-
-    if (!formData.code.trim()) {
-      errors.code = "Coupon code is required";
-    }
-
-    if (!formData.discountValue || parseFloat(formData.discountValue) <= 0) {
-      errors.discountValue = "Discount value must be greater than 0";
-    }
-
-    if (formData.discountType === "percentage") {
-      const value = parseFloat(formData.discountValue);
-      if (value < 1 || value > 100) {
-        errors.discountValue = "Percentage must be between 1 and 100";
-      }
-    }
-
-    if (!formData.startDate) {
-      errors.startDate = "Start date is required";
-    }
-
-    if (!formData.endDate) {
-      errors.endDate = "End date is required";
-    }
-
-    if (formData.startDate && formData.endDate) {
-      if (new Date(formData.startDate) >= new Date(formData.endDate)) {
-        errors.endDate = "End date must be after start date";
-      }
-    }
-
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleCreate = async () => {
-    if (!validateForm()) return;
-
-    setSaving(true);
-    try {
-      const payload = {
-        code: formData.code.trim().toUpperCase(),
-        discount_type: formData.discountType,
-        discount_value: parseFloat(formData.discountValue),
-        discount_start_date: formData.startDate,
-        discount_end_date: formData.endDate,
-        max_count: formData.usageLimit ? parseInt(formData.usageLimit) : null,
-        
-      };
-
-      const res = await createCoupon(payload);
-      if (res.success) {
-        toast.success("Coupon created successfully");
-        setCreateDialogOpen(false);
-        resetForm();
-        fetchData();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to create coupon");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEdit = async () => {
-    if (!validateForm()) return;
-
-    setSaving(true);
-    try {
-      const payload = {
-        coupon_id: selectedCoupon.id,
-        discount_type: formData.discountType,
-        discount_value: parseFloat(formData.discountValue),
-        discount_start_date: formData.startDate,
-        discount_end_date: formData.endDate,
-        max_count: formData.usageLimit ? parseInt(formData.usageLimit) : null,
-        is_active: selectedCoupon.is_active,
-      };
-
-      const res = await updateCoupon(selectedCoupon.id, payload);
-      if (res.success) {
-        toast.success("Coupon updated successfully");
-        setEditDialogOpen(false);
-        setSelectedCoupon(null);
-        resetForm();
-        fetchData();
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update coupon");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleToggleStatus = async (coupon) => {
-    try {
-      const newStatus = coupon.status === "active" ? "inactive" : "active";
-      const res = await updateCouponStatus(coupon.id, newStatus);
-      if (res.success) {
-        toast.success(`Coupon ${newStatus === "active" ? "activated" : "deactivated"}`);
-        fetchData();
-      }
-    } catch (error) {
-      toast.error("Failed to update coupon status");
-    }
-  };
-
-  const resetForm = () => {
-    setFormData({
-      code: "",
-      discountType: "percentage",
-      discountValue: "",
-      startDate: "",
-      endDate: "",
-      usageLimit: "",
-    });
-    setFormErrors({});
-  };
-
-  const openEditDialog = (coupon) => {
-    setSelectedCoupon(coupon);
-    setFormData({
-      code: coupon.code,
-      discountType: coupon.discountType,
-      discountValue: coupon.discountValue.toString(),
-      startDate: coupon.startDate?.split("T")[0] || "",
-      endDate: coupon.endDate?.split("T")[0] || "",
-      usageLimit: coupon.usageLimit?.toString() || "",
-    });
-    setFormErrors({});
-    setEditDialogOpen(true);
-  };
-
-  const filteredCoupons = statusFilter === "all"
-    ? coupons
-    : coupons.filter((c) => c.status === statusFilter);
+  const {
+    loading,
+    refreshing,
+    analytics,
+    setStatusFilter,
+    createDialogOpen,
+    setCreateDialogOpen,
+    editDialogOpen,
+    setEditDialogOpen,
+    formData,
+    setFormData,
+    formErrors,
+    saving,
+    filteredCoupons,
+    handleRefresh,
+    handleCreate,
+    handleEdit,
+    handleToggleStatus,
+    resetForm,
+    openEditDialog,
+  } = useAdminCoupons();
 
   
   const columns = [

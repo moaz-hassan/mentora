@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -15,8 +15,8 @@ export const getEnrollmentTrend = async (days = 30, groupBy = 'day') => {
     params.append("groupBy", groupBy);
 
     const headers = getAuthHeaders();
-    const response = await axios.get(
-      `${API_URL}/api/instructor/analytics/enrollments?${params.toString()}`,
+    const response = await apiClient.get(
+      `/api/instructor/analytics/enrollments?${params.toString()}`,
       { headers }
     );
 

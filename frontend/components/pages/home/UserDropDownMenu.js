@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +13,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { UserIcon } from "lucide-react";
-import { getNotifications } from "@/lib/apiCalls/notifications/notifications.apiCall";
+import { useUnreadNotificationCount } from "@/hooks/auth/useAuthFlows";
 
 export default function UserDropDownMenu({
   userName,
@@ -22,21 +21,7 @@ export default function UserDropDownMenu({
   userAvatarUrl,
   onLogout,
 }) {
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    const fetchUnreadCount = async () => {
-      try {
-        const response = await getNotifications(1, 1);
-        if (response.success && response.data?.unreadCount !== undefined) {
-          setUnreadCount(response.data.unreadCount);
-        }
-      } catch (error) {
-        console.error("Error fetching unread count:", error);
-      }
-    };
-    fetchUnreadCount();
-  }, []);
+  const unreadCount = useUnreadNotificationCount();
 
   const NotificationsMenuItem = () => (
     <Link href="/notifications">

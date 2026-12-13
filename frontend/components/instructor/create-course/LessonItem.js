@@ -36,8 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { formatFileSize } from "@/lib/apiCalls/cloudinary/formatFileSize";
-import { uploadFileToCloudinary } from "@/lib/apiCalls/cloudinary/uploadFileToCloudinary";
+import { formatFileSize } from "@/lib/utils/formatters";
 
 export function LessonItem({ lesson, updateLesson, deleteLesson }) {
   const [isExpanded, setIsExpanded] = useState(false);

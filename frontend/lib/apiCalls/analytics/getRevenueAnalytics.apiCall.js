@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -19,8 +19,8 @@ export const getRevenueAnalytics = async (startDate = null, endDate = null) => {
     }
 
     const headers = getAuthHeaders();
-    const response = await axios.get(
-      `${API_URL}/api/instructor/analytics/revenue${
+    const response = await apiClient.get(
+      `/api/instructor/analytics/revenue${
         params.toString() ? `?${params.toString()}` : ""
       }`,
       { headers }

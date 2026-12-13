@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getApiBaseUrl 
 } from "@/lib/utils/apiHelpers";
@@ -50,8 +50,8 @@ const registerApiCall = async (
   }
   
   try {
-    const response = await axios.post(
-      `${API_URL}/api/auth/register`,
+    const response = await apiClient.post(
+      `/api/auth/register`,
       {
         first_name,
         last_name,

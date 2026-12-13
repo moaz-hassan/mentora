@@ -20,6 +20,7 @@ import ContentTabs from "@/components/pages/enrollments/learning/ContentTabs";
 import LoadingState from "@/components/pages/enrollments/LoadingState";
 import ErrorState from "@/components/pages/enrollments/ErrorState";
 import ReportModal from "@/components/modals/ReportModal";
+import CourseStudyTutor from "@/components/pages/enrollments/learning/CourseStudyTutor";
 
 
 export default function EnrolledCoursePage({ params }) {
@@ -229,6 +230,12 @@ export default function EnrolledCoursePage({ params }) {
         contentReference={reportState.contentReference}
         contentType={reportState.contentType}
         contentTitle={reportState.contentTitle}
+      />
+      <CourseStudyTutor
+        courseId={course?.id}
+        courseTitle={course?.title}
+        currentLesson={currentLesson}
+        onSelectLesson={selectLesson}
       />
     </>
   );

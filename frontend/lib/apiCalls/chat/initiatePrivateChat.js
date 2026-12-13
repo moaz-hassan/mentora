@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders,
   getApiBaseUrl 
@@ -10,8 +10,8 @@ const API_URL = getApiBaseUrl();
 export async function initiatePrivateChat(instructorId, courseId = null) {
   try {
     const headers = getAuthHeaders();
-    const response = await axios.post(
-      `${API_URL}/api/chat/private`,
+    const response = await apiClient.post(
+      `/api/chat/private`,
       {
         participant_id: instructorId,
         course_id: courseId,

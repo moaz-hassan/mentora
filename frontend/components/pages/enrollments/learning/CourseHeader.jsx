@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ChevronLeft, MessageCircle, Loader2, Star } from "lucide-react";
 import CertificateButton from "./CertificateButton";
 import RatingModal from "@/components/modals/RatingModal";
-import { joinChat } from "@/lib/apiCalls/chat/chat.apiCall";
-import { toast } from "sonner";
+import { useCourseHeaderActions } from "@/hooks/enrollments/useStudentEnrollments";
 
 export default function CourseHeader({
   courseTitle,
@@ -16,38 +13,14 @@ export default function CourseHeader({
   courseId,
   chatMembership,
 }) {
-  const router = useRouter();
-  const [joinLoading, setJoinLoading] = useState(false);
-  const [showRatingModal, setShowRatingModal] = useState(false);
-
-  const handleJoinChat = async () => {
-    if (!courseId) return;
-
-    if (chatMembership?.isMember && chatMembership?.roomId) {
-      router.push(`/chats/${chatMembership.roomId}`);
-      return;
-    }
-
-    setJoinLoading(true);
-    try {
-      const response = await joinChat(courseId);
-      if (response.success) {
-        const chatId = response.data.room_id;
-        router.push(`/chats/${chatId}`);
-      } else {
-        toast.error(response.message || "Failed to join chat");
-      }
-    } catch (error) {
-      console.error("Error joining chat:", error);
-      toast.error("An error occurred while joining the chat");
-    } finally {
-      setJoinLoading(false);
-    }
-  };
-
-  const handleRatingSuccess = () => {
-    toast.success("Thank you for your rating!");
-  };
+  const {
+    joinLoading,
+    showRatingModal,
+    openRatingModal,
+    closeRatingModal,
+    handleJoinChat,
+    handleRatingSuccess,
+  } = useCourseHeaderActions({ courseId, chatMembership });
 
   const safePct = Math.min(100, Math.max(0, Math.round(progressPercentage)));
 
@@ -104,7 +77,7 @@ export default function CourseHeader({
 
           <button
             type="button"
-            onClick={() => setShowRatingModal(true)}
+            onClick={openRatingModal}
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#304347] bg-[#162327] px-3 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-300/40 hover:bg-[#1C2D31]"
           >
             <Star className="size-3.5 fill-current" />
@@ -141,7 +114,7 @@ export default function CourseHeader({
 
       <RatingModal
         isOpen={showRatingModal}
-        onClose={() => setShowRatingModal(false)}
+        onClose={closeRatingModal}
         courseId={courseId}
         courseName={courseTitle}
         onSubmitSuccess={handleRatingSuccess}

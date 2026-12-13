@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthToken,
   getApiBaseUrl 
@@ -9,7 +9,7 @@ const API_URL = `${getApiBaseUrl()}/api`;
 const uploadWithProgress = async (url, formData, onProgress, token) => {
   try {
     const authToken = token || getAuthToken();
-    const response = await axios.post(url, formData, {
+    const response = await apiClient.post(url, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
         ...(authToken && { Authorization: `Bearer ${authToken}` }),

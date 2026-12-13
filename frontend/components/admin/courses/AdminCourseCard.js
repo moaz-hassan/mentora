@@ -1,6 +1,5 @@
 "use client";
 
-import { toast } from "sonner";
 import {
   CheckCircle,
   XCircle,
@@ -10,8 +9,11 @@ import {
   Trash2,
   AlertTriangle,
   Star,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
-import { analyzeCourseWithAI } from "@/lib/apiCalls/admin/courses.apiCall";
+import { AdminRagReviewBriefCard } from "@/components/admin/rag/AdminRagBriefCard";
+import { useAdminCourseCardActions } from "@/hooks/admin/useAdminRag";
 
 export function AdminCourseCard({
   course,
@@ -23,29 +25,14 @@ export function AdminCourseCard({
   onToggleFeatured,
   onAIAnalysisComplete,
 }) {
-  const handleAnalyzeWithAI = async (e) => {
-    e.stopPropagation();
-    const btn = e.currentTarget;
-    const originalText = btn.innerText;
-    btn.innerText = "Analyzing...";
-    btn.disabled = true;
-
-    try {
-      const result = await analyzeCourseWithAI(course.id);
-      if (result.success) {
-        onAIAnalysisComplete(course.id, result.data);
-        toast.success(result.message || "AI Analysis generated");
-      } else {
-        toast.error(result.error || "Failed to generate analysis");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Error generating analysis");
-    } finally {
-      btn.innerText = originalText;
-      btn.disabled = false;
-    }
-  };
+  const {
+    ragBrief,
+    setRagBrief,
+    loadingRagBrief,
+    analyzingAi,
+    handleRagReviewBrief,
+    handleAnalyzeWithAI,
+  } = useAdminCourseCardActions({ course, onAIAnalysisComplete });
 
   const instructorName = course.Instructor?.first_name && course.Instructor?.last_name
     ? `${course.Instructor.first_name} ${course.Instructor.last_name}`
@@ -106,21 +93,47 @@ export function AdminCourseCard({
             {course.description}
           </p>
 
-          {/* AI Analysis Section (Pending Tab Only) */}
+          {/* AI Analysis Section (Pending Tab Only — strictly on-demand button clicks) */}
           {activeTab === "pending" && (
-            <div className="mb-4">
-              {course.ai_analysis ? (
-                <AIAnalysisCard analysis={course.ai_analysis} />
-              ) : (
+            <div className="mb-4 space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                {!course.ai_analysis && (
+                  <button
+                    type="button"
+                    onClick={handleAnalyzeWithAI}
+                    disabled={analyzingAi}
+                    className="flex items-center text-sm text-purple-600 hover:text-purple-800 font-medium disabled:opacity-50 cursor-pointer"
+                  >
+                    {analyzingAi ? (
+                      <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                    ) : (
+                      <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                    )}
+                    {analyzingAi ? "Analyzing..." : "Analyze with AI"}
+                  </button>
+                )}
                 <button
-                  onClick={handleAnalyzeWithAI}
-                  className="flex items-center text-sm text-purple-600 hover:text-purple-800 font-medium"
+                  type="button"
+                  onClick={handleRagReviewBrief}
+                  disabled={loadingRagBrief}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-tint/60 px-3 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-brand-foreground disabled:opacity-50 cursor-pointer"
                 >
-                  <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                  Analyze with AI
+                  {loadingRagBrief ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-3.5" />
+                  )}
+                  {loadingRagBrief ? "Generating Brief..." : "AI Review Brief (RAG)"}
                 </button>
+              </div>
+              {course.ai_analysis && <AIAnalysisCard analysis={course.ai_analysis} />}
+              {ragBrief && (
+                <AdminRagReviewBriefCard
+                  brief={ragBrief}
+                  onClose={() => setRagBrief(null)}
+                />
               )}
             </div>
           )}

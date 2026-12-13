@@ -1,72 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
+import { useReportForm } from "@/hooks/reports/useReportForm";
 
-export default function ReportForm({ contentId, contentType, onSuccess, onCancel }) {
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    contentReference: contentId || null,
-    contentType: contentType || "general",
+export default function ReportForm({
+  contentId,
+  contentType,
+  onSuccess,
+  onCancel,
+}) {
+  const { formData, loading, updateField, handleSubmit } = useReportForm({
+    contentId,
+    contentType,
+    onSuccess,
   });
-  const [loading, setLoading] = useState(false);
-
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!formData.title.trim() || !formData.description.trim()) {
-      toast.error("Title and description are required");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        toast.error("Please login to submit a report");
-        return;
-      }
-
-      const response = await fetch(`${API_URL}/api/reports`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        toast.success(`Report submitted successfully! Reference #${data.referenceNumber}`);
-        if (onSuccess) onSuccess(data.report);
-      } else {
-        toast.error(data.error || "Failed to submit report");
-      }
-    } catch (error) {
-      console.error("Submit report error:", error);
-      toast.error("Failed to submit report. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor="title"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
           Report Title *
         </label>
         <input
           type="text"
           id="title"
           value={formData.title}
-          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          onChange={(e) => updateField("title", e.target.value)}
           placeholder="Brief description of the issue"
           required
           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -74,13 +35,16 @@ export default function ReportForm({ contentId, contentType, onSuccess, onCancel
       </div>
 
       <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor="description"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
           Description *
         </label>
         <textarea
           id="description"
           value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          onChange={(e) => updateField("description", e.target.value)}
           placeholder="Provide detailed information about the issue..."
           required
           rows={5}
@@ -90,13 +54,16 @@ export default function ReportForm({ contentId, contentType, onSuccess, onCancel
 
       {!contentId && (
         <div>
-          <label htmlFor="contentType" className="block text-sm font-medium text-gray-700 mb-1">
+          <label
+            htmlFor="contentType"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             Report Type
           </label>
           <select
             id="contentType"
             value={formData.contentType}
-            onChange={(e) => setFormData({ ...formData, contentType: e.target.value })}
+            onChange={(e) => updateField("contentType", e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="general">General Issue</option>

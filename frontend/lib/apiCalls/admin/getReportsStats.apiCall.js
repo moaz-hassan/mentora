@@ -1,6 +1,6 @@
 
 
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -13,7 +13,7 @@ export default async function getReportsStats() {
   try {
     const headers = getAuthHeaders();
     
-    const response = await axios.get(`${API_URL}/api/reports/stats`, {
+    const response = await apiClient.get(`/api/reports/stats`, {
       headers,
     });
     

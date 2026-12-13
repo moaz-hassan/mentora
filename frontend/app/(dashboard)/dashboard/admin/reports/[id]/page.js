@@ -1,81 +1,26 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { toast } from "sonner";
-import { 
-  getReportById, 
-  getReportAISummary, 
-  updateReportStatus 
-} from "@/lib/apiCalls/admin/reports.apiCall";
+import { Sparkles, Loader2, Copy, ShieldAlert } from "lucide-react";
+import { useAdminReportDetail } from "@/hooks/admin/useAdminReports";
 
 export default function ReportDetailPage() {
-  const [report, setReport] = useState(null);
-  const [aiSummary, setAiSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
-
   const router = useRouter();
   const params = useParams();
   const reportId = params.id;
 
-  useEffect(() => {
-    if (reportId) {
-      fetchReport();
-    }
-  }, [reportId]);
-
-  const fetchReport = async () => {
-    try {
-      const result = await getReportById(reportId);
-      if (result.success) {
-        setReport(result.report || result.data?.report || result.data);
-      } else {
-        toast.error(result.error || "Failed to load report");
-      }
-    } catch (error) {
-      console.error("Error fetching report:", error);
-      toast.error("Failed to load report");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAISummary = async () => {
-    try {
-      const result = await getReportAISummary(reportId);
-      if (result.success) {
-        setAiSummary({ 
-          summary: result.summary || result.data?.summary, 
-          recommendations: result.recommendations || result.data?.recommendations 
-        });
-        toast.success("AI insights generated");
-      } else {
-        toast.error(result.error || "Failed to generate AI insights");
-      }
-    } catch (error) {
-      console.error("Error fetching AI summary:", error);
-      toast.error("Failed to generate AI insights");
-    }
-  };
-
-  const updateStatus = async (newStatus) => {
-    setUpdating(true);
-    try {
-      const result = await updateReportStatus(reportId, newStatus);
-      if (result.success) {
-        setReport(result.report || result.data?.report || { ...report, status: newStatus });
-        toast.success(result.message || "Status updated successfully");
-      } else {
-        toast.error(result.error || "Failed to update status");
-      }
-    } catch (error) {
-      console.error("Error updating status:", error);
-      toast.error("Failed to update status");
-    } finally {
-      setUpdating(false);
-    }
-  };
+  const {
+    report,
+    aiSummary,
+    ragInvestigation,
+    loadingInvestigation,
+    loading,
+    updating,
+    fetchAISummary,
+    handleRagInvestigate,
+    updateStatus,
+  } = useAdminReportDetail(reportId);
 
   if (loading) {
     return (
@@ -235,7 +180,7 @@ export default function ReportDetailPage() {
       </div>
 
       {aiSummary ? (
-        <div className="bg-white rounded-lg shadow-lg p-6">
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
           <h2 className="text-xl font-bold text-gray-900 mb-4">AI Insights</h2>
           
           <div className="mb-6">
@@ -252,19 +197,106 @@ export default function ReportDetailPage() {
             </div>
           </div>
         </div>
-      ) : (
-        <div className="flex justify-center">
+      ) : null}
+
+      {/* On-Demand RAG Policy Investigation & Draft Response */}
+      {ragInvestigation && (
+        <div className="bg-white dark:bg-surface rounded-xl border border-brand/25 shadow-lg p-6 mb-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="size-5 text-brand" />
+              <h2 className="text-lg font-bold text-gray-900 dark:text-ink">
+                AI Policy Investigation &amp; Action Plan (RAG)
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full capitalize ${getSeverityColor(ragInvestigation.severityAssessment)}`}>
+                Severity: {ragInvestigation.severityAssessment}
+              </span>
+              <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-brand-tint text-brand capitalize">
+                Suggested Status: {ragInvestigation.recommendedStatus}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div className="p-4 rounded-lg bg-gray-50 dark:bg-canvas border border-border">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Summary</p>
+              <p className="text-gray-800 dark:text-ink">{ragInvestigation.summary}</p>
+            </div>
+            <div className="p-4 rounded-lg bg-gray-50 dark:bg-canvas border border-border">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Policy Alignment</p>
+              <p className="text-gray-800 dark:text-ink">{ragInvestigation.policyAlignment}</p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-lg bg-brand-tint/30 border border-brand/20 text-sm">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand mb-1">Recommended Moderation Action</p>
+            <p className="text-gray-900 dark:text-ink">{ragInvestigation.recommendedAction}</p>
+          </div>
+
+          {ragInvestigation.draftResponseToReporter && (
+            <div className="p-4 rounded-lg bg-gray-50 dark:bg-canvas border border-border space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">
+                  Draft Response to Reporter
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(ragInvestigation.draftResponseToReporter);
+                    toast.success("Draft response copied!");
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                >
+                  <Copy className="size-3.5" /> Copy Draft
+                </button>
+              </div>
+              <p className="text-sm text-gray-800 dark:text-ink whitespace-pre-wrap">
+                {ragInvestigation.draftResponseToReporter}
+              </p>
+            </div>
+          )}
+
+          {ragInvestigation.internalNoteDraft && (
+            <p className="text-xs text-gray-500 border-t border-border pt-3">
+              <span className="font-semibold text-gray-700 dark:text-ink">Internal Audit Note:</span>{" "}
+              {ragInvestigation.internalNoteDraft}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-center gap-3">
+        {!aiSummary && (
           <button
             onClick={fetchAISummary}
-            className="flex items-center px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-md transition-colors"
+            className="flex items-center px-5 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-sm transition-colors cursor-pointer"
           >
-            <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
             Generate AI Insights
           </button>
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          onClick={handleRagInvestigate}
+          disabled={loadingInvestigation}
+          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-brand-foreground rounded-lg hover:bg-brand-hover shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+        >
+          {loadingInvestigation ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Sparkles className="size-4" />
+          )}
+          {loadingInvestigation
+            ? "Investigating..."
+            : ragInvestigation
+            ? "Re-run AI Investigation"
+            : "AI Investigate & Draft Action (RAG)"}
+        </button>
+      </div>
     </div>
   );
 }

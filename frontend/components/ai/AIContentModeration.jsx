@@ -1,44 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useContentModeration } from "@/hooks/ai/useAiWidgets";
 
 export default function AIContentModeration({ content, contentId, contentType }) {
-  const [analysis, setAnalysis] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
-
-  const analyzeContent = async () => {
-    setLoading(true);
-    try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`${API_URL}/api/ai/analyze`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          content,
-          analysisType: "moderation",
-        }),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setAnalysis(data.analysis);
-      }
-    } catch (error) {
-      console.error("Error analyzing content:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { analysis, loading, analyzeContent } = useContentModeration(content);
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
       <h3 className="text-lg font-semibold mb-4">AI Content Moderation</h3>
-      
+
       <div className="mb-4">
         <p className="text-sm text-gray-600 mb-2">
           Content Type: <span className="font-medium">{contentType}</span>

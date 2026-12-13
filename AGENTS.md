@@ -169,3 +169,46 @@ When refactoring any SQL/Sequelize code to MongoDB/Mongoose:
 3. **Replace with idiomatic Mongoose**: Use `.find()`, `.findById()`, `.findByIdAndUpdate()`, `.aggregate()`, `.populate()`.
 4. **Update Environment**: Ensure `MONGODB_URI` is documented in `.env.example` and configured in `backend/src/config/db.js`.
 5. **No Ghost Code**: Delete decommissioned Sequelize migrations and models once migration verification is complete.
+
+---
+
+## 8. Frontend 4-Layer Clean Architecture Rules (`frontend/`)
+
+All frontend code under `frontend/` MUST strictly follow the 4-layer separation of concerns so UI pages and components stay purely presentational, readable, and easy to maintain:
+
+```
+frontend/
+├── app/                     # Layer 1: Next.js App Router pages & layouts (presentation only)
+├── components/              # Layer 1: Reusable UI components (presentation only)
+├── hooks/                   # Layer 2: Custom React hooks (state, side effects, API orchestration)
+├── store/                   # Layer 2: Zustand global stores
+├── lib/
+│   ├── apiClient.js         # Layer 3: Single unified Axios client (auth interceptor, cookies, 401 handling)
+│   ├── apiCalls/            # Layer 3: Pure domain API call functions built on apiClient
+│   ├── server/              # Layer 3: Server-Component-only data loaders
+│   ├── services/            # Layer 3: Multi-step client domain workflows (e.g., courseStructure.service.js)
+│   ├── utils/               # Layer 4: Pure helpers (formatters, storage, authSession, markdown, apiHelpers)
+│   └── validation/          # Layer 4: Zod / input validation schemas
+└── scripts/
+    └── check-layers.mjs     # Automated 4-layer architecture guard
+```
+
+### Mandatory Frontend Rules:
+1. **Zero Direct HTTP in UI (`app/`, `components/`)**:
+   - Client Components and pages **MUST NOT** call `fetch()`, `axios`, or read `NEXT_PUBLIC_API_URL` directly.
+   - All network requests must live in `lib/apiCalls/` using `@/lib/apiClient` (except server-side SSR helpers in `lib/server/` and third-party direct uploaders in `lib/apiCalls/cloudinary/` or `lib/apiCalls/supabase/`).
+2. **Zero Direct Browser Storage / Cookies in UI (`app/`, `components/`)**:
+   - Never call `localStorage.*`, `sessionStorage.*`, or `Cookies.*` directly inside `app/` or `components/`.
+   - Always use `@/lib/utils/storage` (`safeStorage`) or `@/lib/utils/authSession` (`getAuthToken`, `setAuthSession`, `clearAuthSession`) via hooks or stores.
+3. **Zero Direct `lib/apiCalls/*` Imports in Client Components**:
+   - Client UI files (`app/`, `components/`) **MUST NOT** import from `@/lib/apiCalls/*`.
+   - Every API call, state transition, toast notification, and form submission workflow must be encapsulated in a domain hook under `hooks/<domain>/` or a Zustand store under `store/`.
+   - Server Components may fetch initial SSR data via `lib/server/*`.
+4. **Unified HTTP Client (`lib/apiClient.js`) & React Query (`QueryProvider`)**:
+   - Every domain API function in `lib/apiCalls/` must use `@/lib/apiClient` so auth tokens, `withCredentials`, error extraction, and 401 session cleanup stay consistent.
+   - `QueryProvider` (`@tanstack/react-query`) is mounted at the root layout (`app/layout.js`) for cached queries and request deduplication.
+5. **Mandatory Verification Gate**:
+   - Before finishing any frontend change, run:
+     - `npm run check:layers:strict` (must pass with **0 violations**)
+     - `npm run build` (must compile all Next.js routes with **0 errors**)
+

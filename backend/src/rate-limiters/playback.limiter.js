@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 const keyGenerator = (req) => {
   return req.user && req.user.id ? `user:${req.user.id}` : req.ip;

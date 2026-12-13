@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "@/lib/apiClient";
 import { 
   getAuthHeaders, 
   getApiBaseUrl 
@@ -13,10 +13,10 @@ export default async function getAdminStats() {
     const headers = getAuthHeaders();
 
     const [usersRes, coursesRes, pendingCoursesRes, reportsStatsRes] = await Promise.all([
-      axios.get(`${API_URL}/api/users`, { headers }),
-      axios.get(`${API_URL}/api/courses`), 
-      axios.get(`${API_URL}/api/admin/courses/pending`, { headers }),
-      axios.get(`${API_URL}/api/reports/stats`, { headers }),
+      apiClient.get(`/api/users`, { headers }),
+      apiClient.get(`/api/courses`), 
+      apiClient.get(`/api/admin/courses/pending`, { headers }),
+      apiClient.get(`/api/reports/stats`, { headers }),
     ]);
 
     const stats = {
